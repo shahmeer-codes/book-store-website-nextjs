@@ -55,7 +55,7 @@ export function NotificationDropdown() {
               {notifications.map(n => (
                 <div
                   key={n.id}
-                  onClick={() => markAsRead(n.id)}
+                  onClick={() => markAsRead(String(n.id))}
                   className={cn(
                     "flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-accent/50 group",
                     !n.isRead && "bg-accent/30"
@@ -70,11 +70,11 @@ export function NotificationDropdown() {
                   <div className="flex-1 min-w-0">
                     <p className={cn("text-xs font-semibold truncate", !n.isRead && "text-foreground")}>{n.title}</p>
                     <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed line-clamp-2">{n.message}</p>
-                    <p className="text-[10px] text-muted-foreground/70 mt-1">{formatDistanceToNow(n.createdAt)}</p>
+                    <p className="text-[10px] text-muted-foreground/70 mt-1">{formatDistanceToNow(n.createdAt ?? n.created_at ?? "")}</p>
                   </div>
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                     {!n.isRead && <Check className="w-3.5 h-3.5 text-muted-foreground" />}
-                    <button onClick={e => { e.stopPropagation(); dismissNotification(n.id); }} className="hover:text-destructive">
+                    <button onClick={e => { e.stopPropagation(); dismissNotification(String(n.id)); }} className="hover:text-destructive">
                       <X className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive transition-colors" />
                     </button>
                   </div>

@@ -35,36 +35,46 @@ export default function WishlistPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {wishlist.map(book => (
-            <div key={book.id} className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col">
-              <div className="relative h-44 overflow-hidden bg-muted">
-                <Image src={book.coverImage} alt={book.title} fill className="object-cover" sizes="300px" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                <Badge variant={book.type === "ebook" ? "success" : "secondary"} className="absolute top-2 left-2 text-[10px]">
-                  {book.type === "ebook" ? "Free eBook" : "Physical"}
-                </Badge>
-              </div>
-              <div className="p-4 flex-1 flex flex-col">
-                <h3 className="font-semibold text-sm line-clamp-2 mb-1">{book.title}</h3>
-                <p className="text-xs text-muted-foreground mb-auto">{book.author}</p>
-                <p className="font-bold text-base mt-3 mb-3">{formatPrice(book.price)}</p>
-                <div className="flex gap-2">
-                  {book.type === "physical" ? (
-                    <Button variant="gradient" size="sm" className="flex-1 gap-1.5 text-xs" onClick={() => addToCart(book)}>
-                      <ShoppingCart className="w-3.5 h-3.5" /> Add to Cart
-                    </Button>
+          {wishlist.map(book => {
+            const bookId = String(book.id);
+            const coverSrc = (book.coverImage ?? (book as unknown as { cover_image?: string }).cover_image) ?? "";
+            return (
+              <div key={bookId} className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col">
+                <div className="relative h-44 overflow-hidden bg-muted">
+                  {coverSrc ? (
+                    <Image src={coverSrc} alt={book.title} fill className="object-cover" sizes="300px" />
                   ) : (
-                    <Button variant="outline" size="sm" className="flex-1 gap-1.5 text-xs border-emerald-500/50 text-emerald-500" asChild>
-                      <Link href={`/ebooks/${book.id}`}><BookOpen className="w-3.5 h-3.5" /> Read Free</Link>
-                    </Button>
+                    <div className="w-full h-full flex items-center justify-center">
+                      <BookOpen className="w-10 h-10 text-muted-foreground/30" />
+                    </div>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => removeFromWishlist(book.id)} className="px-2.5 text-muted-foreground hover:text-destructive">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <Badge variant={book.type === "ebook" ? "success" : "secondary"} className="absolute top-2 left-2 text-[10px]">
+                    {book.type === "ebook" ? "Free eBook" : "Physical"}
+                  </Badge>
+                </div>
+                <div className="p-4 flex-1 flex flex-col">
+                  <h3 className="font-semibold text-sm line-clamp-2 mb-1">{book.title}</h3>
+                  <p className="text-xs text-muted-foreground mb-auto">{book.author}</p>
+                  <p className="font-bold text-base mt-3 mb-3">{formatPrice(book.price)}</p>
+                  <div className="flex gap-2">
+                    {book.type === "physical" ? (
+                      <Button variant="gradient" size="sm" className="flex-1 gap-1.5 text-xs" onClick={() => addToCart(book as never)}>
+                        <ShoppingCart className="w-3.5 h-3.5" /> Add to Cart
+                      </Button>
+                    ) : (
+                      <Button variant="outline" size="sm" className="flex-1 gap-1.5 text-xs border-emerald-500/50 text-emerald-500" asChild>
+                        <Link href={`/ebooks/${bookId}`}><BookOpen className="w-3.5 h-3.5" /> Read Free</Link>
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => removeFromWishlist(bookId)} className="px-2.5 text-muted-foreground hover:text-destructive">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

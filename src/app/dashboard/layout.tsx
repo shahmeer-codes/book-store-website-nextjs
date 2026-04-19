@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
+import { useUserSync } from "@/hooks/useUserSync";
 import {
   LayoutDashboard, Heart, BookOpen, Store, Plus, Settings,
   ShoppingCart, ChevronLeft, ChevronRight, BookMarked, Sparkles
@@ -28,6 +29,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const { user } = useUser();
   const [collapsed, setCollapsed] = useState(false);
+  useUserSync();
 
   return (
     <div className="min-h-screen bg-background">

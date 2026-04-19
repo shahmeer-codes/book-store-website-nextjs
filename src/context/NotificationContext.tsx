@@ -1,37 +1,82 @@
 "use client";
-import React, { createContext, useContext, useState, ReactNode } from "react";
-import { Notification, mockNotifications } from "@/utils/mockData";
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { useUser } from "@clerk/nextjs";
+import {
+  getNotifications,
+  markAllRead as apiMarkAllRead,
+  markRead as apiMarkRead,
+  normalizeNotification,
+  type Notification,
+} from "@/services/notificationService";
 
 interface NotificationContextType {
   notifications: Notification[];
   unreadCount: number;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
-  addNotification: (n: Omit<Notification, "id" | "createdAt" | "isRead">) => void;
+  addNotification: (n: Omit<Notification, "id" | "created_at" | "is_read">) => void;
   dismissNotification: (id: string) => void;
+  loading: boolean;
+  refetch: () => void;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
-  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const { isSignedIn, isLoaded } = useUser();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
+  const fetchNotifications = useCallback(async () => {
+    if (!isSignedIn) { setNotifications([]); return; }
+    try {
+      setLoading(true);
+      const items = await getNotifications();
+      setNotifications(items);
+    } catch {
+      // Not logged in or no notifications — silent
+    } finally {
+      setLoading(false);
+    }
+  }, [isSignedIn]);
 
-  const markAsRead = (id: string) =>
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+  useEffect(() => {
+    if (isLoaded) fetchNotifications();
+  }, [isLoaded, fetchNotifications]);
 
-  const markAllAsRead = () =>
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+  const unreadCount = notifications.filter(n => !n.isRead && !n.is_read).length;
 
-  const addNotification = (n: Omit<Notification, "id" | "createdAt" | "isRead">) =>
-    setNotifications(prev => [{ ...n, id: `n${Date.now()}`, createdAt: new Date().toISOString(), isRead: false }, ...prev]);
+  const markAsRead = (id: string) => {
+    setNotifications(prev =>
+      prev.map(n => String(n.id) === id ? normalizeNotification({ ...n, is_read: 1 }) : n)
+    );
+    apiMarkRead(id).catch(() => {});
+  };
 
-  const dismissNotification = (id: string) =>
-    setNotifications(prev => prev.filter(n => n.id !== id));
+  const markAllAsRead = () => {
+    setNotifications(prev => prev.map(n => normalizeNotification({ ...n, is_read: 1 })));
+    apiMarkAllRead().catch(() => {});
+  };
+
+  const addNotification = (n: Omit<Notification, "id" | "created_at" | "is_read">) => {
+    const newNotif: Notification = {
+      ...n,
+      id: Date.now(),
+      created_at: new Date().toISOString(),
+      is_read: 0,
+    };
+    setNotifications(prev => [normalizeNotification(newNotif), ...prev]);
+  };
+
+  const dismissNotification = (id: string) => {
+    setNotifications(prev => prev.filter(n => String(n.id) !== id));
+  };
 
   return (
-    <NotificationContext.Provider value={{ notifications, unreadCount, markAsRead, markAllAsRead, addNotification, dismissNotification }}>
+    <NotificationContext.Provider value={{
+      notifications, unreadCount, markAsRead, markAllAsRead,
+      addNotification, dismissNotification, loading, refetch: fetchNotifications
+    }}>
       {children}
     </NotificationContext.Provider>
   );

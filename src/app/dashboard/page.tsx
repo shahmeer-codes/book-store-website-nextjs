@@ -1,24 +1,59 @@
 "use client";
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { BookCard } from "@/components/books/BookCard";
-import { mockBooks, adminStats } from "@/utils/mockData";
+import { getBooks } from "@/services/bookService";
+import type { Book } from "@/services/bookService";
+import api from "@/services/api";
 import { BookOpen, Heart, Store, Plus, TrendingUp, ShoppingCart, ArrowRight, Sparkles } from "lucide-react";
-
-const quickStats = [
-  { label: "My Books", value: "3", icon: BookOpen, color: "text-blue-500", bg: "bg-blue-500/10" },
-  { label: "Wishlist", value: "5", icon: Heart, color: "text-rose-500", bg: "bg-rose-500/10" },
-  { label: "My Store", value: "Active", icon: Store, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-  { label: "Orders", value: "12", icon: ShoppingCart, color: "text-amber-500", bg: "bg-amber-500/10" },
-];
+import { useWishlist } from "@/context/WishlistContext";
 
 export default function DashboardPage() {
   const { user } = useUser();
-  const recentBooks = mockBooks.filter(b => b.type === "physical").slice(0, 4);
+  const { wishlist } = useWishlist();
+  const [trendingBooks, setTrendingBooks] = useState<Book[]>([]);
+  const [myBooksCount, setMyBooksCount] = useState<number | null>(null);
+  const [hasStore, setHasStore] = useState<boolean | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [booksRes, myStoreRes] = await Promise.all([
+        getBooks({ type: "physical", limit: 4 }),
+        api.get("/stores/my").catch(() => ({ data: { data: null } })),
+      ]);
+      setTrendingBooks(booksRes.data.slice(0, 4));
+      setHasStore(!!myStoreRes.data.data);
+
+      // Get books from user's store if they have one
+      if (myStoreRes.data.data) {
+        const storeId = myStoreRes.data.data.id;
+        const myBooks = await getBooks({ storeId, limit: 1 });
+        setMyBooksCount(myBooks.pagination?.total ?? 0);
+      } else {
+        setMyBooksCount(0);
+      }
+    } catch (err) {
+      console.error("Dashboard load error", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const quickStats = [
+    { label: "My Books", value: myBooksCount !== null ? String(myBooksCount) : "—", icon: BookOpen, color: "text-blue-500", bg: "bg-blue-500/10" },
+    { label: "Wishlist", value: String(wishlist.length), icon: Heart, color: "text-rose-500", bg: "bg-rose-500/10" },
+    { label: "My Store", value: hasStore === null ? "—" : hasStore ? "Active" : "None", icon: Store, color: "text-emerald-500", bg: "bg-emerald-500/10" },
+    { label: "Orders", value: "—", icon: ShoppingCart, color: "text-amber-500", bg: "bg-amber-500/10" },
+  ];
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -55,7 +90,11 @@ export default function DashboardPage() {
               <div className={`w-10 h-10 ${bg} rounded-xl flex items-center justify-center mb-3`}>
                 <Icon className={`w-5 h-5 ${color}`} />
               </div>
-              <p className="font-display font-bold text-2xl mb-0.5">{value}</p>
+              {loading && label !== "Wishlist" ? (
+                <Skeleton className="h-7 w-16 mb-1" />
+              ) : (
+                <p className="font-display font-bold text-2xl mb-0.5">{value}</p>
+              )}
               <p className="text-sm text-muted-foreground">{label}</p>
             </CardContent>
           </Card>
@@ -67,15 +106,27 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-brand-500" />
-            <h2 className="font-display font-bold text-xl">Trending Now</h2>
+            <h2 className="font-display font-bold text-xl">Latest Books</h2>
           </div>
           <Button variant="ghost" size="sm" asChild className="gap-1">
             <Link href="/books">Browse all <ArrowRight className="w-3.5 h-3.5" /></Link>
           </Button>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {recentBooks.map(b => <BookCard key={b.id} book={b} />)}
-        </div>
+        {loading ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex flex-col gap-2">
+                <Skeleton className="aspect-[2/3] rounded-2xl" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {trendingBooks.map(b => <BookCard key={b.id} book={b as never} />)}
+          </div>
+        )}
       </div>
 
       {/* Quick Actions */}

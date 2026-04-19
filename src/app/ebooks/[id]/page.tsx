@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,24 +10,99 @@ import { EbookCard } from "@/components/ebooks/EbookCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useWishlist } from "@/context/WishlistContext";
-import { getBookById, getChaptersByEbookId, getEbooks } from "@/utils/mockData";
-import { Star, Heart, BookOpen, Layers, Clock, ArrowLeft, Play } from "lucide-react";
+import { getBookById, getBooks } from "@/services/bookService";
+import type { Book } from "@/services/bookService";
+import api from "@/services/api";
+import { Star, Heart, BookOpen, Layers, ArrowLeft, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+interface Chapter {
+  id: number;
+  ebook_id: number;
+  chapter_number: number;
+  title: string;
+  summary: string;
+  pdf_url: string;
+  duration: string;
+}
+
 function EbookDetailClient({ bookId }: { bookId: string }) {
-  const book = getBookById(bookId);
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const [book, setBook] = useState<Book | null>(null);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [relatedEbooks, setRelatedEbooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound_, setNotFound] = useState(false);
 
-  if (!book || book.type !== "ebook") notFound();
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      const b = await getBookById(bookId);
+      if (!b || b.type !== "ebook") { setNotFound(true); return; }
+      setBook(b);
 
-  const chapters = getChaptersByEbookId(book.id);
-  const inWishlist = isInWishlist(book.id);
-  const relatedEbooks = getEbooks().filter(b => b.id !== book.id).slice(0, 3);
+      const [chaptersRes, related] = await Promise.all([
+        api.get(`/ebooks/${bookId}`).then(r => r.data.data?.chapters ?? []).catch(() => []),
+        getBooks({ type: "ebook", limit: 4 }).then(r => r.data.filter(e => String(e.id) !== bookId).slice(0, 3)),
+      ]);
+
+      setChapters(chaptersRes);
+      setRelatedEbooks(related);
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 404) setNotFound(true);
+      else console.error("Failed to load ebook", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [bookId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (notFound_) notFound();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen"><Navbar />
+        <div className="pt-24 pb-20 container mx-auto px-4">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-10">
+            <div className="lg:col-span-2 space-y-4">
+              <Skeleton className="w-full aspect-[2/3] rounded-2xl" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+            <div className="lg:col-span-3 space-y-4">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-20 w-full" />
+              {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}
+            </div>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!book) return null;
+
+  const inWishlist = isInWishlist(String(book.id));
   const totalDuration = chapters.reduce((acc, ch) => {
-    const mins = parseInt(ch.duration);
+    const mins = parseInt(ch.duration ?? "0");
     return acc + (isNaN(mins) ? 0 : mins);
   }, 0);
+
+  // Normalize chapter fields for ChapterCard
+  const normalizedChapters = chapters.map(ch => ({
+    id: String(ch.id),
+    ebookId: bookId,
+    chapterNumber: ch.chapter_number,
+    title: ch.title,
+    summary: ch.summary ?? "",
+    pdfUrl: ch.pdf_url,
+    duration: ch.duration ?? "~min",
+  }));
 
   return (
     <div className="min-h-screen">
@@ -42,7 +117,7 @@ function EbookDetailClient({ bookId }: { bookId: string }) {
             {/* Left: Cover + Info */}
             <div className="lg:col-span-2">
               <div className="relative w-full max-w-xs mx-auto lg:mx-0 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl shadow-black/30 mb-6">
-                <Image src={book.coverImage} alt={book.title} fill className="object-cover" sizes="300px" />
+                <Image src={book.coverImage ?? book.cover_image ?? ""} alt={book.title} fill className="object-cover" sizes="300px" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4">
                   <Badge variant="success" className="gap-1"><BookOpen className="w-3 h-3" /> Free to Read</Badge>
@@ -62,10 +137,9 @@ function EbookDetailClient({ bookId }: { bookId: string }) {
                     </Link>
                   </Button>
                   <Button
-                    variant="outline"
-                    size="lg"
+                    variant="outline" size="lg"
                     className={cn("w-full gap-2", inWishlist && "border-rose-500 text-rose-500")}
-                    onClick={() => inWishlist ? removeFromWishlist(book.id) : addToWishlist(book)}
+                    onClick={() => inWishlist ? removeFromWishlist(String(book.id)) : addToWishlist(book as never)}
                   >
                     <Heart className={cn("w-4 h-4", inWishlist && "fill-current")} />
                     {inWishlist ? "In Wishlist" : "Add to Wishlist"}
@@ -87,23 +161,30 @@ function EbookDetailClient({ bookId }: { bookId: string }) {
               <div className="flex items-center gap-3 mb-5">
                 {[1,2,3,4,5].map(i => <Star key={i} className={cn("w-4 h-4", i <= Math.round(book.rating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30")} />)}
                 <span className="font-semibold">{book.rating}</span>
-                <span className="text-sm text-muted-foreground">({book.reviewCount.toLocaleString()} reviews)</span>
+                <span className="text-sm text-muted-foreground">({(book.reviewCount ?? 0).toLocaleString()} reviews)</span>
               </div>
 
               <p className="text-muted-foreground leading-relaxed mb-6">{book.description}</p>
 
               {/* Chapter List */}
-              {chapters.length > 0 && (
+              {normalizedChapters.length > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-4">
                     <Layers className="w-5 h-5 text-primary" />
-                    <h2 className="font-display font-bold text-xl">Chapters ({chapters.length})</h2>
+                    <h2 className="font-display font-bold text-xl">Chapters ({normalizedChapters.length})</h2>
                   </div>
                   <div className="space-y-2">
-                    {chapters.map(ch => (
-                      <ChapterCard key={ch.id} chapter={ch} ebookId={book.id} />
+                    {normalizedChapters.map(ch => (
+                      <ChapterCard key={ch.id} chapter={ch} ebookId={bookId} />
                     ))}
                   </div>
+                </div>
+              )}
+
+              {normalizedChapters.length === 0 && (
+                <div className="text-center py-10 border border-dashed border-border rounded-2xl">
+                  <BookOpen className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-muted-foreground text-sm">No chapters uploaded yet</p>
                 </div>
               )}
             </div>
@@ -114,7 +195,7 @@ function EbookDetailClient({ bookId }: { bookId: string }) {
             <section>
               <h2 className="font-display font-bold text-2xl mb-6">More Free eBooks</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-                {relatedEbooks.map(b => <EbookCard key={b.id} book={b} />)}
+                {relatedEbooks.map(b => <EbookCard key={b.id} book={b as never} />)}
               </div>
             </section>
           )}

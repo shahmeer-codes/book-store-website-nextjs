@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,10 +8,13 @@ import { Footer } from "@/components/layout/Footer";
 import { BookCard } from "@/components/books/BookCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
-import { getBookById, mockBooks } from "@/utils/mockData";
+import { getBookById } from "@/services/bookService";
+import { getBooks } from "@/services/bookService";
+import type { Book } from "@/services/bookService";
 import { formatPrice } from "@/utils/formatDate";
 import { Star, Heart, ShoppingCart, Store, Package, ArrowLeft, Shield, Clock, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,21 +30,65 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 function BookDetailClient({ bookId }: { bookId: string }) {
-  const book = getBookById(bookId);
   const { addToCart, isInCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const [book, setBook] = useState<Book | null>(null);
+  const [related, setRelated] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound_, setNotFound] = useState(false);
 
-  if (!book || book.type !== "physical") notFound();
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      const b = await getBookById(bookId);
+      if (!b || b.type !== "physical") { setNotFound(true); return; }
+      setBook(b);
+      // Fetch related books in same category
+      const { data: rel } = await getBooks({ category: b.category, type: "physical", limit: 5 });
+      setRelated(rel.filter(r => String(r.id) !== bookId).slice(0, 4));
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 404) setNotFound(true);
+      else console.error("Failed to load book", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [bookId]);
 
-  const inWishlist = isInWishlist(book.id);
-  const related = mockBooks.filter(b => b.category === book.category && b.id !== book.id && b.type === "physical").slice(0, 4);
+  useEffect(() => { load(); }, [load]);
+
+  if (notFound_) notFound();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen"><Navbar />
+        <div className="pt-24 pb-20 container mx-auto px-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            <Skeleton className="w-72 h-[420px] rounded-2xl" />
+            <div className="space-y-4">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-5 w-1/2" />
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!book) return null;
+
+  const inWishlist = isInWishlist(String(book.id));
+  const bookId_ = String(book.id);
+  const tags = Array.isArray(book.tags) ? book.tags : [];
 
   return (
     <div className="min-h-screen">
       <Navbar />
       <div className="pt-24 pb-20">
         <div className="container mx-auto px-4">
-          {/* Back */}
           <Link href="/books" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors">
             <ArrowLeft className="w-4 h-4" /> Back to Books
           </Link>
@@ -50,7 +97,7 @@ function BookDetailClient({ bookId }: { bookId: string }) {
             {/* Cover */}
             <div className="flex justify-center lg:justify-start">
               <div className="relative w-72 h-[420px] rounded-2xl overflow-hidden shadow-2xl shadow-black/30">
-                <Image src={book.coverImage} alt={book.title} fill className="object-cover" sizes="288px" />
+                <Image src={book.coverImage ?? book.cover_image ?? ""} alt={book.title} fill className="object-cover" sizes="288px" />
                 <div className="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-2xl" />
               </div>
             </div>
@@ -69,13 +116,13 @@ function BookDetailClient({ bookId }: { bookId: string }) {
               <div className="flex items-center gap-3 mb-5">
                 <StarRating rating={book.rating} />
                 <span className="font-semibold">{book.rating}</span>
-                <span className="text-sm text-muted-foreground">({book.reviewCount.toLocaleString()} reviews)</span>
+                <span className="text-sm text-muted-foreground">({(book.reviewCount ?? 0).toLocaleString()} reviews)</span>
               </div>
 
               <p className="text-muted-foreground leading-relaxed mb-6">{book.description}</p>
 
               <div className="flex flex-wrap gap-2 mb-6">
-                {book.tags.map(tag => <Badge key={tag} variant="outline" className="text-xs">#{tag}</Badge>)}
+                {tags.map((tag: string) => <Badge key={tag} variant="outline" className="text-xs">#{tag}</Badge>)}
               </div>
 
               {/* Price & Actions */}
@@ -87,19 +134,13 @@ function BookDetailClient({ bookId }: { bookId: string }) {
                   )}
                 </div>
                 <div className="flex gap-3">
-                  <Button
-                    variant="gradient"
-                    size="lg"
-                    className="flex-1 gap-2"
-                    onClick={() => addToCart(book)}
-                  >
+                  <Button variant="gradient" size="lg" className="flex-1 gap-2" onClick={() => addToCart(book as never)}>
                     <ShoppingCart className="w-4 h-4" />
-                    {isInCart(book.id) ? "Added to Cart" : "Add to Cart"}
+                    {isInCart(bookId_) ? "Added to Cart" : "Add to Cart"}
                   </Button>
                   <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => inWishlist ? removeFromWishlist(book.id) : addToWishlist(book)}
+                    variant="outline" size="lg"
+                    onClick={() => inWishlist ? removeFromWishlist(bookId_) : addToWishlist(book as never)}
                     className={cn("gap-2", inWishlist && "border-rose-500 text-rose-500 hover:bg-rose-500/10")}
                   >
                     <Heart className={cn("w-4 h-4", inWishlist && "fill-current")} />
@@ -132,11 +173,11 @@ function BookDetailClient({ bookId }: { bookId: string }) {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Sold by</p>
-                  <p className="font-semibold">{book.storeName}</p>
+                  <p className="font-semibold">{book.storeName ?? book.store_name}</p>
                 </div>
               </div>
               <Button variant="outline" size="sm" asChild>
-                <Link href={`/stores/${book.storeId}`}>Visit Store</Link>
+                <Link href={`/stores/${book.storeId ?? book.store_id}`}>Visit Store</Link>
               </Button>
             </CardContent>
           </Card>
@@ -146,7 +187,7 @@ function BookDetailClient({ bookId }: { bookId: string }) {
             <section>
               <h2 className="font-display font-bold text-2xl mb-6">Related Books</h2>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                {related.map(b => <BookCard key={b.id} book={b} />)}
+                {related.map(b => <BookCard key={b.id} book={b as never} />)}
               </div>
             </section>
           )}

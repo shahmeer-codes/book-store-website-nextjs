@@ -1,18 +1,39 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { EbookCard } from "@/components/ebooks/EbookCard";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getEbooks, categories } from "@/utils/mockData";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getBooks } from "@/services/bookService";
+import type { Book } from "@/services/bookService";
 import { Search, BookOpen, X } from "lucide-react";
 
+const categories = [
+  "Fiction", "Non-Fiction", "Science", "History", "Technology",
+  "Self-Help", "Biography", "Romance", "Mystery", "Fantasy",
+];
+
 export default function EbooksPage() {
+  const [allEbooks, setAllEbooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const allEbooks = getEbooks();
+
+  const fetchEbooks = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { data } = await getBooks({ type: "ebook", limit: 100 });
+      setAllEbooks(data);
+    } catch (err) {
+      console.error("Failed to fetch ebooks", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchEbooks(); }, [fetchEbooks]);
 
   const filtered = useMemo(() => {
     let books = allEbooks;
@@ -22,13 +43,12 @@ export default function EbooksPage() {
       books = books.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
     }
     return books;
-  }, [searchQuery, selectedCategory, allEbooks]);
+  }, [allEbooks, searchQuery, selectedCategory]);
 
   return (
     <div className="min-h-screen">
       <Navbar />
       <div className="pt-24 pb-20">
-        {/* Hero */}
         <div className="relative py-16 mb-8 overflow-hidden bg-gradient-to-br from-emerald-900/30 via-background to-background">
           <div className="absolute inset-0 bg-grid opacity-20" />
           <div className="container mx-auto px-4 relative z-10">
@@ -46,7 +66,6 @@ export default function EbooksPage() {
         </div>
 
         <div className="container mx-auto px-4">
-          {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-3 mb-6">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -55,7 +74,6 @@ export default function EbooksPage() {
             </div>
           </div>
 
-          {/* Category pills */}
           <div className="flex flex-wrap gap-2 mb-8">
             {["All", ...categories].map(cat => (
               <button key={cat} onClick={() => setSelectedCategory(cat)}
@@ -65,9 +83,21 @@ export default function EbooksPage() {
             ))}
           </div>
 
-          <p className="text-sm text-muted-foreground mb-5">{filtered.length} eBook{filtered.length !== 1 ? "s" : ""} available</p>
+          <p className="text-sm text-muted-foreground mb-5">
+            {loading ? "Loading..." : `${filtered.length} eBook${filtered.length !== 1 ? "s" : ""} available`}
+          </p>
 
-          {filtered.length === 0 ? (
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <Skeleton className="w-full aspect-[2/3] rounded-2xl" />
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="text-center py-20">
               <BookOpen className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
               <h3 className="font-semibold">No eBooks found</h3>
@@ -75,7 +105,7 @@ export default function EbooksPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-              {filtered.map(book => <EbookCard key={book.id} book={book} />)}
+              {filtered.map(book => <EbookCard key={book.id} book={book as never} />)}
             </div>
           )}
         </div>
