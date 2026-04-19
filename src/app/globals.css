@@ -1,26 +1,116 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+/* =====================================================
+   CSS Design Tokens — Light + Dark Mode
+   ===================================================== */
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* Soft Light Mode (zinc-50 / off-white) */
+    --background: 45 20% 96%; /* #f8f7f4 */
+    --foreground: 240 6% 10%; /* zinc-900 */
+    --card: 0 0% 100%; /* Pure white looks slightly elevated off the warm background */
+    --card-foreground: 240 6% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 10%;
+    --primary: 270 70% 55%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 45 10% 92%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 45 10% 92%;
+    --muted-foreground: 240 5% 45%; /* zinc-500 */
+    --accent: 45 10% 92%;
+    --accent-foreground: 240 6% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 6% 90%; /* zinc-200 */
+    --input: 240 6% 90%;
+    --ring: 270 70% 55%;
+    --radius: 0.75rem;
+
+    /* Theme-aware gradients */
+    --hero-gradient: linear-gradient(135deg, hsl(270, 70%, 95%) 0%, hsl(285, 60%, 96%) 50%, hsl(220, 50%, 95%) 100%);
+  }
+
+  .dark {
+    /* Slate/Zinc Dark Mode - Soft for reading */
+    --background: 222 47% 11%;     /* slate-900 */
+    --foreground: 210 40% 98%;     /* slate-100 */
+    --card: 215 28% 17%;           /* slate-800 */
+    --card-foreground: 210 40% 98%;
+    --popover: 215 28% 17%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 270 70% 65%;
+    --primary-foreground: 222 47% 11%;
+    --secondary: 215 20% 25%;      /* slate-700 */
+    --secondary-foreground: 210 40% 98%;
+    --muted: 215 20% 25%;
+    --muted-foreground: 215 20% 65%; /* slate-400 */
+    --accent: 215 20% 25%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 215 20% 25%;         /* slate-700 */
+    --input: 215 20% 25%;
+    --ring: 270 70% 65%;
+
+    /* Theme-aware gradients */
+    --hero-gradient: linear-gradient(135deg, hsl(270, 80%, 10%) 0%, hsl(285, 70%, 15%) 50%, hsl(220, 60%, 12%) 100%);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight;
+  }
+}
+
+/* =====================================================
+   Custom Utilities
+   ===================================================== */
+@layer utilities {
+  .glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .glass-light {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+  }
+  .text-gradient {
+    background: linear-gradient(135deg, #c044f0 0%, #7c3aed 50%, #2563eb 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .bg-grid {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(148 163 184 / 0.07)'%3e%3cpath d='M0 .5H31.5V32'/%3e%3c/svg%3e");
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .card-hover {
+    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl;
+  }
+  .skeleton-pulse {
+    background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--border)) 50%, hsl(var(--muted)) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
 }

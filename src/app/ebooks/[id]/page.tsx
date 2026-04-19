@@ -1,0 +1,130 @@
+"use client";
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { ChapterCard } from "@/components/chapters/ChapterCard";
+import { EbookCard } from "@/components/ebooks/EbookCard";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { useWishlist } from "@/context/WishlistContext";
+import { getBookById, getChaptersByEbookId, getEbooks } from "@/utils/mockData";
+import { Star, Heart, BookOpen, Layers, Clock, ArrowLeft, Play } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+function EbookDetailClient({ bookId }: { bookId: string }) {
+  const book = getBookById(bookId);
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+
+  if (!book || book.type !== "ebook") notFound();
+
+  const chapters = getChaptersByEbookId(book.id);
+  const inWishlist = isInWishlist(book.id);
+  const relatedEbooks = getEbooks().filter(b => b.id !== book.id).slice(0, 3);
+  const totalDuration = chapters.reduce((acc, ch) => {
+    const mins = parseInt(ch.duration);
+    return acc + (isNaN(mins) ? 0 : mins);
+  }, 0);
+
+  return (
+    <div className="min-h-screen">
+      <Navbar />
+      <div className="pt-24 pb-20">
+        <div className="container mx-auto px-4">
+          <Link href="/ebooks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back to eBooks
+          </Link>
+
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 mb-16">
+            {/* Left: Cover + Info */}
+            <div className="lg:col-span-2">
+              <div className="relative w-full max-w-xs mx-auto lg:mx-0 aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl shadow-black/30 mb-6">
+                <Image src={book.coverImage} alt={book.title} fill className="object-cover" sizes="300px" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4">
+                  <Badge variant="success" className="gap-1"><BookOpen className="w-3 h-3" /> Free to Read</Badge>
+                </div>
+              </div>
+
+              <Card>
+                <CardContent className="p-5 space-y-3">
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div><p className="font-bold text-lg">{chapters.length}</p><p className="text-xs text-muted-foreground">Chapters</p></div>
+                    <div><p className="font-bold text-lg">{totalDuration}m</p><p className="text-xs text-muted-foreground">Read time</p></div>
+                    <div><p className="font-bold text-lg">{book.rating}</p><p className="text-xs text-muted-foreground">Rating</p></div>
+                  </div>
+                  <Button variant="gradient" size="lg" className="w-full gap-2" asChild>
+                    <Link href={`/ebooks/${book.id}/read`}>
+                      <Play className="w-4 h-4" /> Start Reading
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className={cn("w-full gap-2", inWishlist && "border-rose-500 text-rose-500")}
+                    onClick={() => inWishlist ? removeFromWishlist(book.id) : addToWishlist(book)}
+                  >
+                    <Heart className={cn("w-4 h-4", inWishlist && "fill-current")} />
+                    {inWishlist ? "In Wishlist" : "Add to Wishlist"}
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Right: Details + Chapters */}
+            <div className="lg:col-span-3">
+              <div className="flex flex-wrap gap-2 mb-4">
+                <Badge variant="secondary">{book.category}</Badge>
+                <Badge variant="success">Free eBook</Badge>
+              </div>
+
+              <h1 className="font-display font-bold text-3xl md:text-4xl mb-2">{book.title}</h1>
+              <p className="text-lg text-muted-foreground mb-4">by <span className="text-foreground font-medium">{book.author}</span></p>
+
+              <div className="flex items-center gap-3 mb-5">
+                {[1,2,3,4,5].map(i => <Star key={i} className={cn("w-4 h-4", i <= Math.round(book.rating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30")} />)}
+                <span className="font-semibold">{book.rating}</span>
+                <span className="text-sm text-muted-foreground">({book.reviewCount.toLocaleString()} reviews)</span>
+              </div>
+
+              <p className="text-muted-foreground leading-relaxed mb-6">{book.description}</p>
+
+              {/* Chapter List */}
+              {chapters.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 mb-4">
+                    <Layers className="w-5 h-5 text-primary" />
+                    <h2 className="font-display font-bold text-xl">Chapters ({chapters.length})</h2>
+                  </div>
+                  <div className="space-y-2">
+                    {chapters.map(ch => (
+                      <ChapterCard key={ch.id} chapter={ch} ebookId={book.id} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Related eBooks */}
+          {relatedEbooks.length > 0 && (
+            <section>
+              <h2 className="font-display font-bold text-2xl mb-6">More Free eBooks</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                {relatedEbooks.map(b => <EbookCard key={b.id} book={b} />)}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+}
+
+export default function EbookDetailPage({ params }: { params: { id: string } }) {
+  return <EbookDetailClient bookId={params.id} />;
+}
