@@ -10,13 +10,13 @@ export interface WishlistItem {
   description: string;
   price: number;
   cover_image: string;
-  type: "physical" | "ebook";
+  type: "physical";
   category: string;
   rating: number;
   review_count: number;
   store_id: number;
   store_name: string;
-  tags: string;
+  tags?: string;
 }
 
 export async function getWishlist() {

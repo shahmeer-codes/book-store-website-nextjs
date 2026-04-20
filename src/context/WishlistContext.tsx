@@ -1,6 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useAuth } from "@/context/AuthContext";
 import { getWishlist, addToWishlist as apiAdd, removeFromWishlist as apiRemove } from "@/services/wishlistService";
 import type { Book } from "@/services/bookService";
 import toast from "react-hot-toast";
@@ -20,7 +20,9 @@ interface WishlistContextType {
 const WishlistContext = createContext<WishlistContextType | undefined>(undefined);
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const { isSignedIn, isLoaded } = useUser();
+  const { user, loading: authLoading } = useAuth();
+  const isSignedIn = !!user;
+  const isLoaded = !authLoading;
   const [wishlist, setWishlist] = useState<WishlistBook[]>([]);
   const [loading, setLoading] = useState(false);
 

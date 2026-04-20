@@ -1,6 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, ReactNode } from "react";
-import { Book } from "@/utils/mockData";
+import { Book } from "@/services/bookService";
 import toast from "react-hot-toast";
 
 interface CartItem {
@@ -28,15 +28,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   const addToCart = (book: Book) => {
+    let alreadyInCart = false;
     setCartItems(prev => {
       const existing = prev.find(i => i.book.id === book.id);
       if (existing) {
-        toast.success("Quantity updated!");
+        alreadyInCart = true;
         return prev.map(i => i.book.id === book.id ? { ...i, quantity: i.quantity + 1 } : i);
       }
-      toast.success(`"${book.title}" added to cart`);
       return [...prev, { book, quantity: 1 }];
     });
+
+    if (alreadyInCart) {
+      toast.success("Quantity updated!");
+    } else {
+      toast.success(`"${book.title}" added to cart`);
+    }
     setIsCartOpen(true);
   };
 

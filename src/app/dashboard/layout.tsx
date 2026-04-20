@@ -1,16 +1,25 @@
 "use client";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
-import { useUserSync } from "@/hooks/useUserSync";
+import { useAuth } from "@/context/AuthContext";
 import {
-  LayoutDashboard, Heart, BookOpen, Store, Plus, Settings,
-  ShoppingCart, ChevronLeft, ChevronRight, BookMarked, Sparkles
+  LayoutDashboard,
+  Heart,
+  Store,
+  Plus,
+  Settings,
+  ShoppingCart,
+  ChevronLeft,
+  ChevronRight,
+  BookMarked,
+  Sparkles,
+  Menu,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/Navbar";
 
@@ -21,85 +30,151 @@ const navItems = [
   { href: "/dashboard/my-store", label: "My Store", icon: Store },
   { href: "/dashboard/cart", label: "Cart", icon: ShoppingCart },
   { href: "/dashboard/create-book", label: "Add Book", icon: Plus },
-  { href: "/dashboard/create-ebook", label: "Add eBook", icon: BookOpen },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
-  const { user } = useUser();
+  const { user } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
-  useUserSync();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const SidebarContent = () => (
+    <>
+      {/* User */}
+      {!collapsed && (
+        <div className="p-6 border-b border-border/40 ">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-11 w-11 rounded-2xl border border-border/60">
+              <AvatarImage src={user?.avatar_url} />
+              <AvatarFallback className="text-xs font-bold">
+                {user?.name ? user.name[0].toUpperCase() : "U"}
+              </AvatarFallback>
+            </Avatar>
+
+            <div>
+              <p className="text-xs font-bold text-muted-foreground uppercase">
+                Subscriber
+              </p>
+              <p className="text-sm font-bold truncate">
+                {user?.name || "Member"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Nav */}
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        {navItems.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href;
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                "flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase transition",
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted"
+              )}
+              title={collapsed ? label : undefined}
+            >
+              <Icon className="w-4 h-4" />
+              {!collapsed && <span>{label}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Admin */}
+      {!collapsed && (
+        <div className="p-4 border-t border-border/40">
+          <Link href="/admin">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase text-muted-foreground hover:text-primary">
+              <Sparkles className="w-4 h-4" />
+              Global Controller
+            </div>
+          </Link>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Navbar */}
       <Navbar />
-      <div className="flex pt-16">
-        {/* Sidebar */}
-        <aside className={cn(
-          "fixed left-0 top-16 h-[calc(100vh-4rem)] border-r border-border bg-card flex flex-col transition-all duration-300 z-40",
-          collapsed ? "w-16" : "w-60"
-        )}>
-          {/* User Info */}
-          {!collapsed && (
-            <div className="p-4 border-b border-border">
-              <div className="flex items-center gap-3">
-                <Avatar className="h-9 w-9 shrink-0">
-                  <AvatarImage src={user?.imageUrl} />
-                  <AvatarFallback>{user?.firstName?.[0]}{user?.lastName?.[0]}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">{user?.fullName || "User"}</p>
-                  <Badge variant="secondary" className="text-[10px] mt-0.5">Store Owner</Badge>
-                </div>
-              </div>
-            </div>
+
+      {/* Layout wrapper */}
+      <div className="flex">
+        {/* Mobile overlay */}
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+
+        {/* Mobile Sidebar */}
+        <aside
+          className={cn(
+            "fixed top-16 left-0 z-50 w-60 h-[calc(100vh-4rem)] bg-card border-r flex flex-col transition-transform lg:hidden",
+            mobileOpen ? "translate-x-0" : "-translate-x-full"
           )}
+        >
+          <SidebarContent />
+        </aside>
 
-          {/* Nav Items */}
-          <nav className="flex-1 p-2 overflow-y-auto space-y-1">
-            {navItems.map(({ href, label, icon: Icon }) => {
-              const isActive = pathname === href;
-              return (
-                <Link key={href} href={href}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150",
-                    isActive ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                  )}
-                  title={collapsed ? label : undefined}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {!collapsed && <span>{label}</span>}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Admin Link */}
-          {!collapsed && (
-            <div className="p-3 border-t border-border">
-              <Link href="/admin">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                  <Sparkles className="w-3.5 h-3.5" /> Admin Panel
-                </div>
-              </Link>
-            </div>
+        {/* Desktop Sidebar */}
+        <aside
+          className={cn(
+            "hidden lg:flex fixed top-16 left-0 h-[calc(100vh-4rem)] bg-card border-r flex-col transition-all z-30",
+            collapsed ? "w-16" : "w-60"
           )}
+        >
+          <SidebarContent />
 
-          {/* Collapse toggle */}
+          {/* Toggle */}
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-border bg-background flex items-center justify-center shadow-sm hover:bg-accent transition-colors"
+            className="absolute -right-3 top-1/2 w-6 h-6 bg-background border rounded-full flex items-center justify-center"
           >
-            {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
+            {collapsed ? (
+              <ChevronRight className="w-3 h-3" />
+            ) : (
+              <ChevronLeft className="w-3 h-3" />
+            )}
           </button>
         </aside>
 
-        {/* Content */}
-        <main className={cn("flex-1 min-h-[calc(100vh-4rem)] transition-all duration-300", collapsed ? "ml-16" : "ml-60")}>
-          <div className="p-6 md:p-8">
-            {children}
+        {/* Main Content */}
+        <main
+          className={cn(
+            "flex-1 min-h-screen transition-all",
+            collapsed ? "lg:ml-16" : "lg:ml-60"
+          )}
+        >
+          {/* Mobile top bar */}
+          <div className="lg:hidden sticky top-16 z-10 h-12 border-b bg-background flex items-center px-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu className="w-4 h-4" />
+            </Button>
+            <span className="ml-2 text-sm font-medium">Dashboard</span>
           </div>
+
+          {/* Page content */}
+          <div className="p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
       </div>
     </div>

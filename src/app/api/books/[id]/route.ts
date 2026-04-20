@@ -1,19 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { query } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth-service";
 
 // GET /api/books/[id]
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
+
+    // Schema: books(id, store_id, title, author, description, price, category, rating, cover_image, type, stock, review_count, created_at)
     const rows = await query<{
-      id: number; title: string; author: string; description: string;
-      price: number; category: string; cover_image: string; type: string;
-      stock: number; rating: number; review_count: number;
-      is_featured: number; is_trending: number; tags: string;
-      published_at: string; store_id: number; store_name: string;
+      id: number;
+      store_id: number;
+      title: string;
+      author: string;
+      description: string;
+      price: number;
+      category: string;
+      rating: number;
+      cover_image: string;
+      type: string;
+      stock: number;
+      review_count: number;
+      created_at: string;
+      store_name: string;
     }[]>(
-      `SELECT b.*, s.name AS store_name, s.logo AS store_logo
+      `SELECT b.*, s.name AS store_name
        FROM books b
        LEFT JOIN stores s ON s.id = b.store_id
        WHERE b.id = ?`,
@@ -32,45 +43,43 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { userId } = await auth();
-    if (!userId) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await query<{ id: number; role: string }[]>(
-      "SELECT id, role FROM users WHERE clerk_id = ?", [userId]
-    );
-    if (!dbUser[0]) return NextResponse.json({ success: false, error: "User not found" }, { status: 404 });
-
-    const book = await query<{ store_id: number; owner_id: number }[]>(
-      "SELECT b.store_id, s.owner_id FROM books b LEFT JOIN stores s ON s.id = b.store_id WHERE b.id = ?",
+    // Get book with store ownership via user_id
+    const book = await query<{ store_id: number; user_id: number }[]>(
+      `SELECT b.store_id, s.owner_id AS user_id
+       FROM books b
+       LEFT JOIN stores s ON s.id = b.store_id
+       WHERE b.id = ?`,
       [id]
     );
     if (!book[0]) return NextResponse.json({ success: false, error: "Book not found" }, { status: 404 });
 
-    const isOwner = book[0].owner_id === dbUser[0].id;
-    if (!isOwner && dbUser[0].role !== "admin") {
+    const isOwner = book[0].user_id === session.userId;
+    if (!isOwner && session.role !== "admin") {
       return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     }
 
     const body = await req.json();
-    const { title, author, description, price, category, coverImage, stock, tags } = body;
+    // Only update schema columns: title, description, price, cover_image, type
+    const { title, description, price, cover_image, type } = body;
 
     await query(
       `UPDATE books SET
-         title = COALESCE(?, title),
-         author = COALESCE(?, author),
+         title       = COALESCE(?, title),
          description = COALESCE(?, description),
-         price = COALESCE(?, price),
-         category = COALESCE(?, category),
+         price       = COALESCE(?, price),
          cover_image = COALESCE(?, cover_image),
-         stock = COALESCE(?, stock),
-         tags = COALESCE(?, tags)
+         type        = COALESCE(?, type)
        WHERE id = ?`,
-      [title ?? null, author ?? null, description ?? null, price ?? null,
-       category ?? null, coverImage ?? null, stock ?? null,
-       tags ? JSON.stringify(tags) : null, id]
+      [title ?? null, description ?? null, price ?? null, cover_image ?? null, type ?? null, id]
     );
 
-    const updated = await query<unknown[]>("SELECT * FROM books WHERE id = ?", [id]);
+    const updated = await query<unknown[]>(
+      "SELECT b.*, s.name AS store_name FROM books b LEFT JOIN stores s ON s.id = b.store_id WHERE b.id = ?",
+      [id]
+    );
     return NextResponse.json({ success: true, data: (updated as unknown[])[0] });
   } catch (err) {
     console.error("[PATCH /api/books/[id]]", err);
@@ -82,21 +91,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { userId } = await auth();
-    if (!userId) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await query<{ id: number; role: string }[]>(
-      "SELECT id, role FROM users WHERE clerk_id = ?", [userId]
-    );
-    if (!dbUser[0]) return NextResponse.json({ success: false, error: "User not found" }, { status: 404 });
-
-    const book = await query<{ owner_id: number }[]>(
-      "SELECT s.owner_id FROM books b LEFT JOIN stores s ON s.id = b.store_id WHERE b.id = ?",
+    const book = await query<{ user_id: number }[]>(
+      "SELECT s.owner_id AS user_id FROM books b LEFT JOIN stores s ON s.id = b.store_id WHERE b.id = ?",
       [id]
     );
     if (!book[0]) return NextResponse.json({ success: false, error: "Book not found" }, { status: 404 });
 
-    if (book[0].owner_id !== dbUser[0].id && dbUser[0].role !== "admin") {
+    if (book[0].user_id !== session.userId && session.role !== "admin") {
       return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     }
 

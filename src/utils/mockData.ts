@@ -1,15 +1,5 @@
-export type BookType = "physical" | "ebook";
+export type BookType = "physical";
 export type BookCategory = "Fiction" | "Non-Fiction" | "Science" | "History" | "Technology" | "Self-Help" | "Biography" | "Romance" | "Mystery" | "Fantasy";
-
-export interface Chapter {
-  id: string;
-  ebookId: string;
-  chapterNumber: number;
-  title: string;
-  summary: string;
-  pdfUrl: string;
-  duration: string;
-}
 
 export interface Book {
   id: string;
@@ -24,8 +14,6 @@ export interface Book {
   storeId: string;
   storeName: string;
   type: BookType;
-  chapters?: Chapter[];
-  chapterCount?: number;
   tags: string[];
   publishedAt: string;
   isFeatured?: boolean;
@@ -42,7 +30,6 @@ export interface Store {
   banner: string;
   followerCount: number;
   bookCount: number;
-  ebookCount: number;
   rating: number;
   isVerified: boolean;
   createdAt: string;
@@ -71,20 +58,6 @@ export interface Notification {
   bookId?: string;
   storeId?: string;
 }
-
-// ── Mock Chapters ───────────────────────────────────────────────────────────
-export const mockChapters: Chapter[] = [
-  { id: "ch1", ebookId: "eb1", chapterNumber: 1, title: "The Beginning of Everything", summary: "An exploration of the universe's origin and the fundamental forces that shaped existence.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "25 min" },
-  { id: "ch2", ebookId: "eb1", chapterNumber: 2, title: "Quantum Mechanics Unveiled", summary: "Diving deep into the strange world of particles and wave functions.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "30 min" },
-  { id: "ch3", ebookId: "eb1", chapterNumber: 3, title: "The Fabric of Space-Time", summary: "Einstein's relativity and what it means for our understanding of reality.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "35 min" },
-  { id: "ch4", ebookId: "eb1", chapterNumber: 4, title: "Dark Matter & Dark Energy", summary: "The invisible forces that comprise 95% of the universe.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "28 min" },
-  { id: "ch5", ebookId: "eb1", chapterNumber: 5, title: "The Future of Humanity", summary: "Predictions and possibilities for our species across cosmic time.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "22 min" },
-  { id: "ch6", ebookId: "eb2", chapterNumber: 1, title: "Introduction to Neural Networks", summary: "The foundational building blocks of modern AI systems.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "40 min" },
-  { id: "ch7", ebookId: "eb2", chapterNumber: 2, title: "Deep Learning Architectures", summary: "CNNs, RNNs, Transformers and when to use each.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "45 min" },
-  { id: "ch8", ebookId: "eb2", chapterNumber: 3, title: "Training Your First Model", summary: "Step-by-step guide to building, training, and evaluating a neural network.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "50 min" },
-  { id: "ch9", ebookId: "eb3", chapterNumber: 1, title: "The Art of Storytelling", summary: "How great authors craft narratives that captivate millions.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "20 min" },
-  { id: "ch10", ebookId: "eb3", chapterNumber: 2, title: "Character Development Mastery", summary: "Creating unforgettable three-dimensional characters.", pdfUrl: "https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF2.pdf", duration: "35 min" },
-];
 
 // ── Mock Books ────────────────────────────────────────────────────────────────
 export const mockBooks: Book[] = [
@@ -137,30 +110,6 @@ export const mockBooks: Book[] = [
     tags: ["history", "anthropology", "evolution"], publishedAt: "2024-02-20", isFeatured: true, stock: 31,
   },
   {
-    id: "eb1", title: "A Brief History of Time", author: "Stephen Hawking",
-    description: "A landmark volume in science writing by one of the great minds of our time. Explores the structure, origin, development, and eventual fate of the universe.",
-    price: 0, rating: 4.9, reviewCount: 34521, category: "Science",
-    coverImage: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=400&h=600&fit=crop",
-    storeId: "s1", storeName: "PageTurner Books", type: "ebook",
-    chapterCount: 5, tags: ["science", "physics", "space"], publishedAt: "2024-01-01", isTrending: true, isFeatured: true,
-  },
-  {
-    id: "eb2", title: "Deep Learning Fundamentals", author: "Ian Goodfellow",
-    description: "A comprehensive guide to deep learning, covering neural networks, training techniques, and cutting-edge architectures.",
-    price: 0, rating: 4.8, reviewCount: 7834, category: "Technology",
-    coverImage: "https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=400&h=600&fit=crop",
-    storeId: "s5", storeName: "Knowledge Harbor", type: "ebook",
-    chapterCount: 3, tags: ["AI", "machine learning", "technology"], publishedAt: "2024-03-01", isFeatured: true,
-  },
-  {
-    id: "eb3", title: "The Writer's Craft", author: "Stephen King",
-    description: "Part memoir, part creative writing guide — an invaluable resource for any writer at any level.",
-    price: 0, rating: 4.6, reviewCount: 5621, category: "Non-Fiction",
-    coverImage: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400&h=600&fit=crop",
-    storeId: "s2", storeName: "MindfulReads", type: "ebook",
-    chapterCount: 2, tags: ["writing", "creativity", "craft"], publishedAt: "2024-02-15", isTrending: true,
-  },
-  {
     id: "b7", title: "Clean Code", author: "Robert C. Martin",
     description: "A handbook of agile software craftsmanship. Even bad code can function. But if code isn't clean, it can cripple a development organization.",
     price: 29.99, rating: 4.5, reviewCount: 8920, category: "Technology",
@@ -180,11 +129,11 @@ export const mockBooks: Book[] = [
 
 // ── Mock Stores ────────────────────────────────────────────────────────────────
 export const mockStores: Store[] = [
-  { id: "s1", ownerId: "u1", name: "PageTurner Books", description: "Your premier destination for literary masterpieces. Curated collections for every taste.", logo: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=1200&h=400&fit=crop", followerCount: 12840, bookCount: 148, ebookCount: 32, rating: 4.8, isVerified: true, createdAt: "2023-06-15", tags: ["fiction", "classics", "ebooks"] },
-  { id: "s2", ownerId: "u2", name: "MindfulReads", description: "Books that transform minds. Specializing in self-help, psychology, and personal development.", logo: "https://images.unsplash.com/photo-1535905557558-afc4877a26fc?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=1200&h=400&fit=crop", followerCount: 8920, bookCount: 86, ebookCount: 21, rating: 4.7, isVerified: true, createdAt: "2023-08-20", tags: ["self-help", "psychology", "mindfulness"] },
-  { id: "s3", ownerId: "u3", name: "WealthWise Library", description: "Financial wisdom at your fingertips. From beginner investing to advanced wealth strategies.", logo: "https://images.unsplash.com/photo-1460472178825-e5240623afd5?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=1200&h=400&fit=crop", followerCount: 5430, bookCount: 54, ebookCount: 12, rating: 4.6, isVerified: true, createdAt: "2023-09-01", tags: ["finance", "investing", "business"] },
-  { id: "s4", ownerId: "u4", name: "The Fantasy Vault", description: "Epic worlds, legendary heroes, and unforgettable adventures. The ultimate fantasy & sci-fi collection.", logo: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?w=1200&h=400&fit=crop", followerCount: 21500, bookCount: 210, ebookCount: 45, rating: 4.9, isVerified: true, createdAt: "2023-04-12", tags: ["fantasy", "sci-fi", "adventure"] },
-  { id: "s5", ownerId: "u5", name: "Knowledge Harbor", description: "Technical books, science, history and non-fiction for the endlessly curious.", logo: "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1200&h=400&fit=crop", followerCount: 9870, bookCount: 123, ebookCount: 38, rating: 4.7, isVerified: false, createdAt: "2023-07-30", tags: ["science", "technology", "history"] },
+  { id: "s1", ownerId: "u1", name: "PageTurner Books", description: "Your premier destination for literary masterpieces. Curated collections for every taste.", logo: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=1200&h=400&fit=crop", followerCount: 12840, bookCount: 148, rating: 4.8, isVerified: true, createdAt: "2023-06-15", tags: ["fiction", "classics"] },
+  { id: "s2", ownerId: "u2", name: "MindfulReads", description: "Books that transform minds. Specializing in self-help, psychology, and personal development.", logo: "https://images.unsplash.com/photo-1535905557558-afc4877a26fc?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=1200&h=400&fit=crop", followerCount: 8920, bookCount: 86, rating: 4.7, isVerified: true, createdAt: "2023-08-20", tags: ["self-help", "psychology", "mindfulness"] },
+  { id: "s3", ownerId: "u3", name: "WealthWise Library", description: "Financial wisdom at your fingertips. From beginner investing to advanced wealth strategies.", logo: "https://images.unsplash.com/photo-1460472178825-e5240623afd5?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=1200&h=400&fit=crop", followerCount: 5430, bookCount: 54, rating: 4.6, isVerified: true, createdAt: "2023-09-01", tags: ["finance", "investing", "business"] },
+  { id: "s4", ownerId: "u4", name: "The Fantasy Vault", description: "Epic worlds, legendary heroes, and unforgettable adventures. The ultimate fantasy & sci-fi collection.", logo: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1604580864964-0462f5d5b1a8?w=1200&h=400&fit=crop", followerCount: 21500, bookCount: 210, rating: 4.9, isVerified: true, createdAt: "2023-04-12", tags: ["fantasy", "sci-fi", "adventure"] },
+  { id: "s5", ownerId: "u5", name: "Knowledge Harbor", description: "Technical books, science, history and non-fiction for the endlessly curious.", logo: "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=200&h=200&fit=crop", banner: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1200&h=400&fit=crop", followerCount: 9870, bookCount: 123, rating: 4.7, isVerified: false, createdAt: "2023-07-30", tags: ["science", "technology", "history"] },
 ];
 
 // ── Mock Users ────────────────────────────────────────────────────────────────
@@ -204,17 +153,14 @@ export const mockNotifications: Notification[] = [
   { id: "n2", type: "new_book", title: "New Arrival", message: "PageTurner Books just added 3 new titles you might love.", isRead: false, createdAt: "2024-03-19T14:20:00Z", storeId: "s1" },
   { id: "n3", type: "store_update", title: "The Fantasy Vault", message: "Your followed store launched a weekend sale — up to 40% off!", isRead: true, createdAt: "2024-03-18T09:00:00Z", storeId: "s4" },
   { id: "n4", type: "admin", title: "Welcome to BookVault!", message: "Your account has been verified. Start exploring thousands of books.", isRead: true, createdAt: "2024-03-17T08:00:00Z" },
-  { id: "n5", type: "sale", title: "Flash Sale Live", message: "24-hour flash sale on all eBooks. Read for free, forever!", isRead: false, createdAt: "2024-03-20T08:00:00Z" },
 ];
 
 // ── Helper getters ─────────────────────────────────────────────────────────────
-export const getEbooks = () => mockBooks.filter(b => b.type === "ebook");
 export const getPhysicalBooks = () => mockBooks.filter(b => b.type === "physical");
 export const getTrendingBooks = () => mockBooks.filter(b => b.isTrending);
 export const getFeaturedBooks = () => mockBooks.filter(b => b.isFeatured);
 export const getBookById = (id: string) => mockBooks.find(b => b.id === id);
 export const getStoreById = (id: string) => mockStores.find(s => s.id === id);
-export const getChaptersByEbookId = (ebookId: string) => mockChapters.filter(c => c.ebookId === ebookId);
 export const getBooksByStore = (storeId: string) => mockBooks.filter(b => b.storeId === storeId);
 
 export const categories: BookCategory[] = [
@@ -226,7 +172,6 @@ export const adminStats = {
   totalUsers: 1284,
   totalStores: 42,
   totalBooks: 3820,
-  totalEbooks: 548,
   totalRevenue: 184920,
   revenueThisMonth: 24750,
   newUsersThisMonth: 184,

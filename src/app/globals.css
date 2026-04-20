@@ -4,100 +4,216 @@
 
 /* =====================================================
    CSS Design Tokens — Light + Dark Mode
+   Professional SaaS palette (Stripe / Vercel inspired)
    ===================================================== */
 @layer base {
   :root {
-    /* Soft Light Mode (slate-50 / #f8fafc) */
-    --background: 210 40% 98%;    /* #f8fafc */
-    --foreground: 222 47% 11%;    /* #0f172a */
-    --card: 0 0% 100%;            /* #ffffff */
+    /* ── Surface & Text ─────────────────────────────── */
+    --background: 210 40% 98%;       /* #f8fafc  slate-50 */
+    --foreground: 222 47% 11%;       /* #0f172a  slate-900 */
+    --card: 0 0% 100%;               /* #ffffff */
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 226 76% 59%;       /* #4f46e5 (indigo-600) */
+
+    /* ── Brand / Primary (Muted Blue/Teal) ──────────── */
+    --primary: 199 89% 48%;          /* #0ea5e9  sky-500 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 32% 91%;     /* #e2e8f0 */
+
+    /* ── Secondary & Muted ──────────────────────────── */
+    --secondary: 214 32% 91%;        /* #e2e8f0  slate-200 */
     --secondary-foreground: 222 47% 11%;
-    --muted: 214 32% 91%;         /* #e2e8f0 */
-    --muted-foreground: 215 16% 47%; /* #64748b */
-    --accent: 214 32% 91%;        /* Soft hover: #e2e8f0 */
+    --muted: 220 14% 96%;            /* #f1f5f9  slate-100 */
+    --muted-foreground: 215 16% 47%; /* #64748b  slate-500 */
+
+    /* ── Accent ─────────────────────────────────────── */
+    --accent: 210 40% 96.1%;
     --accent-foreground: 222 47% 11%;
-    --destructive: 0 84.2% 60.2%;
+
+    /* ── Semantic Status ────────────────────────────── */
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 214 32% 91%;        /* #e2e8f0 */
-    --input: 214 32% 91%;         /* #e2e8f0 */
-    --ring: 226 76% 59%;          /* #4f46e5 */
+    --success: 160 84% 39%;          /* #10b981  emerald-500 */
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;           /* #f59e0b  amber-500 */
+    --warning-foreground: 0 0% 100%;
+    --info: 199 89% 48%;             /* #0ea5e9  sky-500 */
+    --info-foreground: 0 0% 100%;
+
+    /* ── Borders & Focus ────────────────────────────── */
+    --border: 214 32% 91%;           /* #e2e8f0 */
+    --input: 214 32% 91%;
+    --ring: 199 89% 48%;
     --radius: 0.75rem;
 
-    /* Theme-aware gradients */
-    --hero-gradient: linear-gradient(135deg, hsl(226, 76%, 95%) 0%, hsl(210, 40%, 96%) 100%);
+    /* ── Gradients ──────────────────────────────────── */
+    --hero-gradient: linear-gradient(135deg, hsl(210, 40% , 98%) 0%, hsl(210, 40%, 94%) 100%);
   }
 
   .dark {
-    /* Slate/Zinc Dark Mode - Soft for reading (#0f172a) */
-    --background: 222 47% 11%;    /* #0f172a */
-    --foreground: 214 32% 91%;    /* #e2e8f0 */
-    --card: 217 33% 17%;          /* #1e293b */
-    --card-foreground: 214 32% 91%;
-    --popover: 217 33% 17%;
-    --popover-foreground: 214 32% 91%;
-    --primary: 226 71% 67%;       /* #6366f1 (indigo-500) */
-    --primary-foreground: 0 0% 100%; /* Ensure button text is bright and legible */
-    --secondary: 215 25% 27%;     /* #334155 */
-    --secondary-foreground: 214 32% 91%;
-    --muted: 215 25% 27%;         /* #334155 */
-    --muted-foreground: 215 25% 65%; /* #94a3b8 */
-    --accent: 215 25% 27%;        /* Soft hover: #334155 */
-    --accent-foreground: 214 32% 91%;
-    --destructive: 0 62.8% 50%;
+    /* ── Surface & Text ─────────────────────────────── */
+    --background: 224 71% 4%;        /* #030712  gray-950 */
+    --foreground: 213 31% 91%;       /* #e1e7ef */
+    --card: 222 47% 11%;             /* #0f172a  slate-900 or slightly lighter */
+    --card-foreground: 213 31% 91%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 213 31% 91%;
+
+    /* ── Brand / Primary (Sky 500) ─────────────────── */
+    --primary: 199 89% 48%;          /* #0ea5e9  sky-500 */
+    --primary-foreground: 222 47% 11%;
+
+    /* ── Secondary & Muted ──────────────────────────── */
+    --secondary: 217 33% 17%;        /* #1e293b  slate-800 */
+    --secondary-foreground: 213 31% 91%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%; /* #94a3b8  slate-400 */
+
+    /* ── Accent ─────────────────────────────────────── */
+    --accent: 217 33% 17%;
+    --accent-foreground: 213 31% 91%;
+
+    /* ── Semantic Status ────────────────────────────── */
+    --destructive: 0 63% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 215 25% 27%;        /* #334155 */
-    --input: 215 25% 27%;         /* #334155 */
-    --ring: 226 71% 67%;          /* #6366f1 */
+    --success: 160 84% 39%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
 
-    /* Theme-aware gradients */
-    --hero-gradient: linear-gradient(135deg, hsl(222, 47%, 12%) 0%, hsl(226, 50%, 15%) 100%);
-  }
-}
+    /* ── Borders & Focus ────────────────────────────── */
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 199 89% 48%;
 
-@layer base {
-  *, ::before, ::after {
-    @apply border-border transition-colors duration-300;
-  }
-  body {
-    @apply bg-background text-foreground antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
-  }
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight;
+    /* ── Gradients ──────────────────────────────────── */
+    --hero-gradient: linear-gradient(180deg, hsl(224, 71%, 4%) 0%, hsl(222, 47%, 8%) 100%);
   }
 }
 
 /* =====================================================
-   Custom Utilities
+   Base Resets & Typography
+   ===================================================== */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *, ::before, ::after {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Typography hierarchy */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight;
+  }
+
+  /* Focus-visible: accessible, beautiful ring */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring/40 ring-offset-2 ring-offset-background;
+    transition: box-shadow 0.15s ease;
+  }
+
+  /* Selection highlight */
+  ::selection {
+    background: hsl(var(--primary) / 0.15);
+    color: hsl(var(--primary));
+  }
+}
+
+/* =====================================================
+   Component Layer — Reusable Patterns
+   ===================================================== */
+@layer components {
+  /* Page header pattern */
+  .page-header {
+    @apply mb-8;
+  }
+  .page-header h1 {
+    @apply font-display font-bold text-2xl md:text-3xl tracking-tight;
+  }
+  .page-header p {
+    @apply text-muted-foreground text-sm mt-1.5;
+  }
+
+  /* Section spacing */
+  .section-spacing {
+    @apply py-16 md:py-20;
+  }
+
+  /* Content grid */
+  .content-grid {
+    @apply container mx-auto px-4 sm:px-6;
+  }
+
+  /* Card hover effect — premium lift */
+  .card-hover {
+    @apply transition-all duration-300 ease-out;
+  }
+  .card-hover:hover {
+    @apply -translate-y-1 shadow-lg;
+    box-shadow: 0 10px 40px -10px hsl(var(--primary) / 0.08),
+                0 4px 6px -4px rgb(0 0 0 / 0.05);
+  }
+
+  /* Card interactive — for clickable cards */
+  .card-interactive {
+    @apply transition-all duration-300 ease-out cursor-pointer;
+  }
+  .card-interactive:hover {
+    @apply -translate-y-0.5 shadow-lg border-primary/20;
+  }
+
+  /* Stat card style */
+  .stat-card {
+    @apply rounded-xl border bg-card p-5 transition-all duration-300;
+  }
+  .stat-card:hover {
+    @apply shadow-md border-border/80;
+  }
+}
+
+/* =====================================================
+   Utility Layer — Custom Utilities
    ===================================================== */
 @layer utilities {
+  /* Glass morphism */
   .glass {
     background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
   .glass-light {
     background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(20px) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
     border: 1px solid rgba(255, 255, 255, 0.6);
   }
+
+  /* Text gradient - Professional Sky/Indigo */
   .text-gradient {
-    background: linear-gradient(135deg, #c044f0 0%, #7c3aed 50%, #2563eb 100%);
+    background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 50%, #6366f1 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
+
+  /* Dot grid background */
   .bg-grid {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(148 163 184 / 0.07)'%3e%3cpath d='M0 .5H31.5V32'/%3e%3c/svg%3e");
   }
+
+  /* Scrollbar utilities */
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -105,12 +221,74 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
-  .card-hover {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl;
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
   }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: hsl(var(--border));
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Skeleton shimmer — smooth premium animation */
   .skeleton-pulse {
-    background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--border)) 50%, hsl(var(--muted)) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 25%,
+      hsl(var(--border)) 37%,
+      hsl(var(--muted)) 63%
+    );
+    background-size: 400% 100%;
+    animation: shimmer 1.8s ease-in-out infinite;
   }
+
+  /* Loading spinner utility */
+  .spin-slow {
+    animation: spin 1.5s linear infinite;
+  }
+
+  /* Fade mask for overflow edges */
+  .fade-edge-r {
+    mask-image: linear-gradient(to right, black 90%, transparent);
+    -webkit-mask-image: linear-gradient(to right, black 90%, transparent);
+  }
+
+  /* Sticky table header utility */
+  .sticky-header thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: hsl(var(--card));
+    backdrop-filter: blur(8px);
+  }
+}
+
+/* =====================================================
+   Keyframe Animations
+   ===================================================== */
+@keyframes shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+
+@keyframes slide-up-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
 }

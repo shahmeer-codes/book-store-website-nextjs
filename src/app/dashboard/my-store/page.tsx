@@ -8,10 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { Store, BookOpen, Users, DollarSign, Edit, Save, Package, Plus, AlertCircle } from "lucide-react";
+import { Store, Users, DollarSign, Edit, Save, Package, Plus, AlertCircle } from "lucide-react";
 import { getMyStore, createStore, updateStore } from "@/services/storeService";
-import type { Store as StoreType} from "@/services/storeService";
 import toast from "react-hot-toast";
+import { cn } from "@/lib/utils";
 
 type MyStore = Awaited<ReturnType<typeof getMyStore>>;
 
@@ -40,8 +40,8 @@ export default function MyStorePage() {
       const data = await getMyStore();
       setStore(data);
       if (data) {
-        setStoreName(data.name);
-        setStoreDesc(data.description ?? "");
+        setStoreName(data?.name ?? "");
+        setStoreDesc(data?.description ?? "");
       }
     } catch (err) {
       console.error("Failed to load store", err);
@@ -53,7 +53,7 @@ export default function MyStorePage() {
   useEffect(() => { fetchMyStore(); }, [fetchMyStore]);
 
   const handleSave = async () => {
-    if (!store) return;
+    if (!store?.id) { toast.error("Store identifier missing"); return; }
     try {
       setSaving(true);
       const updated = await updateStore(String(store.id), { name: storeName, description: storeDesc });
@@ -73,8 +73,8 @@ export default function MyStorePage() {
       setCreating(true);
       const created = await createStore({ name: newName.trim(), description: newDesc });
       setStore(created);
-      setStoreName(created.name);
-      setStoreDesc(created.description ?? "");
+      setStoreName(created?.name ?? "");
+      setStoreDesc(created?.description ?? "");
       setShowCreate(false);
       toast.success("Store created! 🎉");
     } catch (err: unknown) {
@@ -100,43 +100,48 @@ export default function MyStorePage() {
   // No store yet — show create form
   if (!store) {
     return (
-      <div className="space-y-6 animate-fade-in">
-        <h1 className="font-display font-bold text-2xl md:text-3xl flex items-center gap-2">
-          <Store className="w-6 h-6 text-emerald-500" /> My Store
-        </h1>
-
-        <Card>
-          <CardContent className="p-10 flex flex-col items-center text-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
-              <Store className="w-8 h-8 text-emerald-500" />
+      <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
+        <div className="bg-background border-b border-border/40 pb-8 mb-8">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/5 border border-emerald-500/20 text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-2">
+              <Store className="w-3.5 h-3.5" /> Merchant Status: Pending
             </div>
-            <h2 className="font-display font-bold text-xl">You don&apos;t have a store yet</h2>
-            <p className="text-muted-foreground text-sm max-w-sm">
-              Create your store to start listing books and reaching thousands of readers.
+            <h1 className="text-4xl font-extrabold tracking-tight">Marketplace Onboarding</h1>
+          </div>
+        </div>
+
+        <Card className="border-border/40 bg-muted/5 rounded-[3rem] overflow-hidden shadow-sm">
+          <CardContent className="p-16 flex flex-col items-center text-center">
+            <div className="w-20 h-20 rounded-[2.5rem] bg-emerald-500/10 flex items-center justify-center mb-8 border border-emerald-500/20">
+              <Store className="w-10 h-10 text-emerald-500" />
+            </div>
+            <h2 className="text-2xl font-extrabold tracking-tight mb-4">You don&apos;t have an active outlet</h2>
+            <p className="text-muted-foreground font-medium max-w-md mb-10 italic">
+              "Create your formal store to begin listing physical books and scale your reach to thousands of global readers."
             </p>
             {!showCreate ? (
-              <Button variant="gradient" className="gap-2" onClick={() => setShowCreate(true)}>
-                <Plus className="w-4 h-4" /> Create My Store
+              <Button size="lg" className="h-14 px-10 rounded-2xl gap-3 font-bold text-sm bg-emerald-600 hover:bg-emerald-700 shadow-xl shadow-emerald-500/20 transition-all hover:scale-[1.02]" onClick={() => setShowCreate(true)}>
+                <Plus className="w-5 h-5" /> Initialize Storefront
               </Button>
             ) : (
-              <div className="w-full max-w-md space-y-4 text-left">
-                <div className="space-y-2">
-                  <Label>Store Name <span className="text-destructive">*</span></Label>
-                  <Input value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. PageTurner Books" />
+              <div className="w-full max-w-lg space-y-8 text-left bg-background p-10 rounded-[2rem] border border-border/60 shadow-2xl">
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Store Identity</Label>
+                  <Input value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. PageTurner Books" className="h-12 rounded-xl focus-visible:ring-emerald-500/20" />
                 </div>
-                <div className="space-y-2">
-                  <Label>Description</Label>
+                <div className="space-y-3">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Marketplace Narrative</Label>
                   <textarea
-                    value={newDesc} onChange={e => setNewDesc(e.target.value)} rows={3}
-                    placeholder="What makes your store unique?"
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+                    value={newDesc} onChange={e => setNewDesc(e.target.value)} rows={4}
+                    placeholder="Describe your unique value proposition..."
+                    className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm focus-visible:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-none transition-all"
                   />
                 </div>
-                <div className="flex gap-2">
-                  <Button variant="gradient" className="flex-1" onClick={handleCreateStore} disabled={creating}>
-                    {creating ? "Creating..." : "Create Store"}
+                <div className="flex gap-3 pt-4">
+                  <Button className="flex-1 h-14 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700" onClick={handleCreateStore} disabled={creating}>
+                    {creating ? "Processing..." : "Deploy Storefront"}
                   </Button>
-                  <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
+                  <Button variant="outline" className="h-14 px-8 rounded-xl font-bold" onClick={() => setShowCreate(false)}>Cancel</Button>
                 </div>
               </div>
             )}
@@ -147,40 +152,50 @@ export default function MyStorePage() {
   }
 
   const storeStats = [
-    { label: "Total Books", value: store.bookCount ?? 0, icon: Package, color: "text-blue-500", bg: "bg-blue-500/10" },
-    { label: "eBooks", value: store.ebookCount ?? 0, icon: BookOpen, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-    { label: "Followers", value: 0, icon: Users, color: "text-brand-500", bg: "bg-brand-500/10" },
-    { label: "Revenue", value: "$0", icon: DollarSign, color: "text-amber-500", bg: "bg-amber-500/10" },
+    { label: "Total Inventory", value: store?.bookCount ?? 0, icon: Package, color: "text-blue-500", bg: "bg-blue-500/10" },
+    { label: "Global Reach", value: 0, icon: Users, color: "text-sky-500", bg: "bg-sky-500/10" },
+    { label: "Fiscal Yield", value: "$0", icon: DollarSign, color: "text-amber-500", bg: "bg-amber-500/10" },
   ];
 
   const tags = Array.isArray(store.tags) ? store.tags : [];
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display font-bold text-2xl md:text-3xl flex items-center gap-2">
-          <Store className="w-6 h-6 text-emerald-500" /> My Store
-        </h1>
-        <Button
-          variant={isEditing ? "gradient" : "outline"}
-          onClick={() => isEditing ? handleSave() : setIsEditing(true)}
-          className="gap-2"
-          disabled={saving}
-        >
-          {isEditing ? <><Save className="w-4 h-4" />{saving ? "Saving..." : "Save Changes"}</> : <><Edit className="w-4 h-4" />Edit Store</>}
-        </Button>
+    <div className="space-y-6 animate-fade-in pt-20">
+      <div className="bg-background border-b border-border/40 pb-8 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/5 border border-emerald-500/20 text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-2">
+              <Store className="w-3.5 h-3.5" /> Merchant Portal: {store?.name}
+            </div>
+            <h1 className="text-4xl font-extrabold tracking-tight">Store Controller</h1>
+          </div>
+          <Button
+            size="lg"
+            variant={isEditing ? "default" : "outline"}
+            onClick={() => isEditing ? handleSave() : setIsEditing(true)}
+            className={cn(
+              "h-12 px-8 rounded-xl gap-3 font-bold text-xs uppercase tracking-widest transition-all hover:scale-[1.02]",
+              isEditing ? "bg-emerald-600 hover:bg-emerald-700 shadow-xl shadow-emerald-500/20" : "border-border/60 hover:bg-muted"
+            )}
+            disabled={saving}
+          >
+            {isEditing ? <><Save className="w-4 h-4" />{saving ? "Synchronizing..." : "Save Configuration"}</> : <><Edit className="w-4 h-4" />Modify Identity</>}
+          </Button>
+        </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         {storeStats.map(({ label, value, icon: Icon, color, bg }) => (
-          <Card key={label}>
-            <CardContent className="p-5">
-              <div className={`w-9 h-9 ${bg} rounded-lg flex items-center justify-center mb-3`}>
-                <Icon className={`w-4 h-4 ${color}`} />
+          <Card key={label} className="border-border/40 bg-muted/5 rounded-2xl overflow-hidden shadow-sm group hover:scale-[1.02] transition-all">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between gap-4 mb-4">
+                <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110", bg)}>
+                  <Icon className={cn("w-6 h-6", color)} />
+                </div>
+                <p className="text-3xl font-black tracking-tight">{value}</p>
               </div>
-              <p className="font-bold text-xl">{value}</p>
-              <p className="text-xs text-muted-foreground">{label}</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">{label}</p>
             </CardContent>
           </Card>
         ))}

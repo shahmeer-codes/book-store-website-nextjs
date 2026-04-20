@@ -1,51 +1,66 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { query } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth-service";
 
 // GET /api/books
+// Query params: search, storeId, minRating, sortBy, page, limit
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const category = searchParams.get("category") ?? "";
-    const type = searchParams.get("type") ?? "";
-    const search = searchParams.get("search") ?? "";
-    const storeId = searchParams.get("storeId") ?? "";
-    const page = Math.max(1, parseInt(searchParams.get("page") ?? "1"));
-    const limit = Math.min(100, parseInt(searchParams.get("limit") ?? "20"));
-    const offset = (page - 1) * limit;
+    const search    = searchParams.get("search") ?? "";
+    const storeId   = searchParams.get("storeId") ?? "";
+    const minRating = searchParams.get("minRating") ?? "";
+    const sortBy    = searchParams.get("sortBy") ?? "newest"; // newest | rating | price_asc | price_desc
+    const page      = Math.max(1, parseInt(searchParams.get("page") ?? "1"));
+    const limit     = Math.min(100, parseInt(searchParams.get("limit") ?? "20"));
+    const offset    = (page - 1) * limit;
 
-    const conditions: string[] = [];
+    // Schema: books(id, store_id, title, description, price, rating, cover_image, type, created_at)
+    const conditions: string[] = ["b.type = 'physical'"];
     const params: unknown[] = [];
 
-    if (category) { conditions.push("b.category = ?"); params.push(category); }
-    if (type) { conditions.push("b.type = ?"); params.push(type); }
-    if (storeId) { conditions.push("b.store_id = ?"); params.push(storeId); }
-    if (search) {
-      conditions.push("(b.title LIKE ? OR b.author LIKE ?)");
+    if (storeId)   { conditions.push("b.store_id = ?");                           params.push(storeId); }
+    if (minRating) { conditions.push("b.rating >= ?");                            params.push(parseFloat(minRating)); }
+    if (search)    {
+      conditions.push("(b.title LIKE ? OR b.description LIKE ?)");
       params.push(`%${search}%`, `%${search}%`);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
+    // sortBy controls ORDER BY clause
+    const orderMap: Record<string, string> = {
+      newest:     "b.created_at DESC",
+      rating:     "b.rating DESC",
+      price_asc:  "b.price ASC",
+      price_desc: "b.price DESC",
+    };
+    const orderClause = orderMap[sortBy] ?? "b.created_at DESC";
+
     const rows = await query<{
-      id: number; title: string; author: string; description: string;
-      price: number; category: string; cover_image: string; type: string;
-      stock: number; rating: number; review_count: number;
-      is_featured: number; is_trending: number; tags: string;
-      published_at: string; store_id: number; store_name: string;
+      id: number;
+      store_id: number;
+      title: string;
+      author: string;
+      description: string;
+      price: number;
+      rating: number;
+      cover_image: string;
+      type: string;
+      created_at: string;
+      name: string;
     }[]>(
-      `SELECT b.*, s.name AS store_name
+      `SELECT b.*, s.name
        FROM books b
        LEFT JOIN stores s ON s.id = b.store_id
        ${whereClause}
-       ORDER BY b.published_at DESC
+       ORDER BY ${orderClause}
        LIMIT ? OFFSET ?`,
       [...params, limit, offset]
     );
 
-    // Count total for pagination
     const countRows = await query<{ total: number }[]>(
-      `SELECT COUNT(*) as total FROM books b ${whereClause}`,
+      `SELECT COUNT(*) AS total FROM books b ${whereClause}`,
       params
     );
 
@@ -63,43 +78,40 @@ export async function GET(req: NextRequest) {
 // POST /api/books
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await auth();
-    if (!userId) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await query<{ id: number; role: string }[]>(
-      "SELECT id, role FROM users WHERE clerk_id = ?",
-      [userId]
-    );
-    if (!dbUser[0]) return NextResponse.json({ success: false, error: "User not synced" }, { status: 400 });
-    if (!["store_owner", "admin"].includes(dbUser[0].role)) {
-      return NextResponse.json({ success: false, error: "Only store owners can add books" }, { status: 403 });
-    }
-
+    // User must have a store (stores.owner_id references users.id)
     const store = await query<{ id: number }[]>(
       "SELECT id FROM stores WHERE owner_id = ?",
-      [dbUser[0].id]
+      [session.userId]
     );
-    if (!store[0]) return NextResponse.json({ success: false, error: "You don't have a store yet" }, { status: 400 });
+    if (!store[0]) {
+      return NextResponse.json({ success: false, error: "You don't have a store yet" }, { status: 400 });
+    }
 
     const body = await req.json();
-    const { title, author, description, price, category, coverImage, type, stock, tags } = body;
+    // Schema columns: title, description, price, rating, cover_image, type
+    const { title, description, price, cover_image } = body;
 
-    if (!title?.trim()) return NextResponse.json({ success: false, error: "Title is required" }, { status: 400 });
+    if (!title?.trim()) {
+      return NextResponse.json({ success: false, error: "Title is required" }, { status: 400 });
+    }
 
     const result = await query<{ insertId: number }>(
-      `INSERT INTO books
-         (store_id, title, author, description, price, category, cover_image, type, stock, tags)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO books (store_id, title, description, price, cover_image, type)
+       VALUES (?, ?, ?, ?, ?, 'physical')`,
       [
-        store[0].id, title.trim(), author ?? "", description ?? "",
-        parseFloat(price ?? "0"), category ?? "Fiction",
-        coverImage ?? "", type ?? "physical",
-        parseInt(stock ?? "0"), JSON.stringify(tags ?? []),
+        store[0].id,
+        title.trim(),
+        description ?? "",
+        parseFloat(price ?? "0"),
+        cover_image ?? "",
       ]
     );
 
     const newBook = await query<unknown[]>(
-      "SELECT * FROM books WHERE id = ?",
+      "SELECT b.*, s.name FROM books b LEFT JOIN stores s ON s.id = b.store_id WHERE b.id = ?",
       [(result as { insertId: number }).insertId]
     );
 

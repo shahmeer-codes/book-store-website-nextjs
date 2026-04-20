@@ -44,7 +44,7 @@ function BookDetailClient({ bookId }: { bookId: string }) {
       if (!b || b.type !== "physical") { setNotFound(true); return; }
       setBook(b);
       // Fetch related books in same category
-      const { data: rel } = await getBooks({ category: b.category, type: "physical", limit: 5 });
+      const { data: rel } = await getBooks({ type: "physical", limit: 5 });
       setRelated(rel.filter(r => String(r.id) !== bookId).slice(0, 4));
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
@@ -97,7 +97,7 @@ function BookDetailClient({ bookId }: { bookId: string }) {
             {/* Cover */}
             <div className="flex justify-center lg:justify-start">
               <div className="relative w-72 h-[420px] rounded-2xl overflow-hidden shadow-2xl shadow-black/30">
-                <Image src={book.coverImage ?? book.cover_image ?? ""} alt={book.title} fill className="object-cover" sizes="288px" />
+                <Image src={book.coverImage || ""} alt={book.title} fill className="object-cover" sizes="288px" />
                 <div className="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-2xl" />
               </div>
             </div>
@@ -114,7 +114,7 @@ function BookDetailClient({ bookId }: { bookId: string }) {
               <p className="text-lg text-muted-foreground mb-4">by <span className="text-foreground font-medium">{book.author}</span></p>
 
               <div className="flex items-center gap-3 mb-5">
-                <StarRating rating={book.rating} />
+                <StarRating rating={book.rating ?? 0} />
                 <span className="font-semibold">{book.rating}</span>
                 <span className="text-sm text-muted-foreground">({(book.reviewCount ?? 0).toLocaleString()} reviews)</span>
               </div>
@@ -126,24 +126,25 @@ function BookDetailClient({ bookId }: { bookId: string }) {
               </div>
 
               {/* Price & Actions */}
-              <div className="bg-card border border-border rounded-2xl p-5 mb-5">
-                <div className="flex items-baseline gap-2 mb-4">
-                  <span className="font-display font-bold text-3xl">{formatPrice(book.price)}</span>
-                  {book.stock && book.stock < 15 && (
-                    <Badge variant="warning" className="text-xs">Only {book.stock} left</Badge>
-                  )}
+              <div className="bg-muted/30 border border-border/40 rounded-[2rem] p-8 mb-8 shadow-sm">
+                <div className="flex items-center justify-between mb-8 pb-6 border-b border-border/40">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Retail Price</p>
+                    <span className="font-extrabold text-4xl tracking-tight">{formatPrice(book.price)}</span>
+                  </div>
+                  <Badge variant="outline" className="text-[9px] font-bold border-amber-500/30 text-amber-500 bg-amber-500/5 uppercase tracking-widest px-2.5 py-1">Limited Inventory</Badge>
                 </div>
-                <div className="flex gap-3">
-                  <Button variant="gradient" size="lg" className="flex-1 gap-2" onClick={() => addToCart(book as never)}>
-                    <ShoppingCart className="w-4 h-4" />
-                    {isInCart(bookId_) ? "Added to Cart" : "Add to Cart"}
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <Button variant="default" size="lg" className="sm:col-span-3 h-14 rounded-2xl gap-3 font-bold text-sm bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-100" onClick={() => addToCart(book as never)}>
+                    <ShoppingCart className="w-5 h-5" />
+                    {isInCart(bookId_) ? "View in Basket" : "Purchase Copy"}
                   </Button>
                   <Button
                     variant="outline" size="lg"
                     onClick={() => inWishlist ? removeFromWishlist(bookId_) : addToWishlist(book as never)}
-                    className={cn("gap-2", inWishlist && "border-rose-500 text-rose-500 hover:bg-rose-500/10")}
+                    className={cn("h-14 rounded-2xl border-border/60 hover:bg-muted transition-all", inWishlist && "border-rose-500/30 text-rose-500 bg-rose-500/5 hover:bg-rose-500/10")}
                   >
-                    <Heart className={cn("w-4 h-4", inWishlist && "fill-current")} />
+                    <Heart className={cn("w-5 h-5", inWishlist && "fill-current")} />
                   </Button>
                 </div>
               </div>
@@ -165,19 +166,22 @@ function BookDetailClient({ bookId }: { bookId: string }) {
           </div>
 
           {/* Store Info */}
-          <Card className="mb-12">
-            <CardContent className="p-5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center">
-                  <Store className="w-5 h-5 text-white" />
+          <Card className="mb-16 border-border/40 bg-muted/5 rounded-[2rem] overflow-hidden group">
+            <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-6">
+                <div className="w-16 h-16 rounded-2xl bg-background border border-border/60 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-500">
+                  <Store className="w-8 h-8 text-primary" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Sold by</p>
-                  <p className="font-semibold">{book.storeName ?? book.store_name}</p>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Authorized Retailer</p>
+                    <Badge variant="outline" className="text-[8px] font-bold border-sky-500/30 text-sky-500 bg-sky-500/5 px-2">Verified</Badge>
+                  </div>
+                  <p className="font-extrabold text-xl tracking-tight">{book.storeName}</p>
                 </div>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/stores/${book.storeId ?? book.store_id}`}>Visit Store</Link>
+              <Button variant="outline" size="lg" asChild className="rounded-xl font-bold text-xs uppercase tracking-widest h-12 px-8 border-border/60">
+                <Link href={`/stores/${book.storeId}`}>Visit Showcase</Link>
               </Button>
             </CardContent>
           </Card>
@@ -198,6 +202,7 @@ function BookDetailClient({ bookId }: { bookId: string }) {
   );
 }
 
-export default function BookDetailPage({ params }: { params: { id: string } }) {
-  return <BookDetailClient bookId={params.id} />;
+export default function BookDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = React.use(params);
+  return <BookDetailClient bookId={resolvedParams.id} />;
 }

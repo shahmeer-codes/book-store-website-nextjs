@@ -1,20 +1,22 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
+import { useAuth } from "@/context/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookCard } from "@/components/books/BookCard";
+import { EmptyState } from "@/components/ui/empty-state";
 import { getBooks } from "@/services/bookService";
 import type { Book } from "@/services/bookService";
 import api from "@/services/api";
-import { BookOpen, Heart, Store, Plus, TrendingUp, ShoppingCart, ArrowRight, Sparkles } from "lucide-react";
+import { BookOpen, Heart, Store, Plus, TrendingUp, ShoppingCart, ArrowRight, Sparkles, Search } from "lucide-react";
 import { useWishlist } from "@/context/WishlistContext";
+import { cn } from "@/lib/utils";
 
 export default function DashboardPage() {
-  const { user } = useUser();
+  const { user } = useAuth();
   const { wishlist } = useWishlist();
   const [trendingBooks, setTrendingBooks] = useState<Book[]>([]);
   const [myBooksCount, setMyBooksCount] = useState<number | null>(null);
@@ -25,17 +27,18 @@ export default function DashboardPage() {
     try {
       setLoading(true);
       const [booksRes, myStoreRes] = await Promise.all([
-        getBooks({ type: "physical", limit: 4 }),
+        getBooks({ limit: 4 }),
         api.get("/stores/my").catch(() => ({ data: { data: null } })),
       ]);
-      setTrendingBooks(booksRes.data.slice(0, 4));
-      setHasStore(!!myStoreRes.data.data);
+      setTrendingBooks(Array.isArray(booksRes?.data) ? booksRes.data.slice(0, 4) : []);
+      setHasStore(!!myStoreRes?.data?.data);
 
       // Get books from user's store if they have one
-      if (myStoreRes.data.data) {
-        const storeId = myStoreRes.data.data.id;
+      const storeData = myStoreRes?.data?.data;
+      if (storeData) {
+        const storeId = storeData.id;
         const myBooks = await getBooks({ storeId, limit: 1 });
-        setMyBooksCount(myBooks.pagination?.total ?? 0);
+        setMyBooksCount(myBooks?.pagination?.total ?? 0);
       } else {
         setMyBooksCount(0);
       }
@@ -50,52 +53,58 @@ export default function DashboardPage() {
 
   const quickStats = [
     { label: "My Books", value: myBooksCount !== null ? String(myBooksCount) : "—", icon: BookOpen, color: "text-blue-500", bg: "bg-blue-500/10" },
-    { label: "Wishlist", value: String(wishlist.length), icon: Heart, color: "text-rose-500", bg: "bg-rose-500/10" },
+    { label: "Wishlist", value: String(wishlist?.length || 0), icon: Heart, color: "text-rose-500", bg: "bg-rose-500/10" },
     { label: "My Store", value: hasStore === null ? "—" : hasStore ? "Active" : "None", icon: Store, color: "text-emerald-500", bg: "bg-emerald-500/10" },
     { label: "Orders", value: "—", icon: ShoppingCart, color: "text-amber-500", bg: "bg-amber-500/10" },
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-8 animate-fade-in ">
       {/* Welcome Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-brand-600 to-purple-700 p-7">
-        <div className="absolute inset-0 bg-grid opacity-20" />
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="w-4 h-4 text-brand-200" />
-              <span className="text-brand-200 text-sm font-medium">Welcome back</span>
+      <div className="relative rounded-[2.5rem] overflow-hidden bg-background border border-border/40 p-10 md:p-14 shadow-xl shadow-primary/5">
+        <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-primary/10 to-transparent pointer-events-none" />
+        <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-10">
+          <div className="text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/5 border border-primary/20 text-[10px] font-bold text-primary uppercase tracking-widest mb-6">
+              <Sparkles className="w-3.5 h-3.5" /> Synchronized Account
             </div>
-            <h1 className="font-display font-bold text-2xl md:text-3xl text-white mb-1">
-              {user?.firstName ? `Hey, ${user.firstName}! 👋` : "Your Dashboard"}
+            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-4">
+              {user?.name ? `Elite Access, ${user.name.split(" ")[0]}` : "Platform Controller"}
             </h1>
-            <p className="text-white/70 text-sm">Here&apos;s what&apos;s happening with your books today.</p>
+            <p className="text-muted-foreground text-lg max-w-xl font-medium leading-relaxed">
+              Your literary operations are running smoothly. Review your volumes, manage orders, or list new publications in your marketplace.
+            </p>
           </div>
-          <div className="flex gap-2 shrink-0">
-            <Button size="sm" className="bg-white text-brand-700 hover:bg-white/90 gap-1.5" asChild>
-              <Link href="/dashboard/create-book"><Plus className="w-3.5 h-3.5" /> Add Book</Link>
+          <div className="flex flex-col sm:flex-row gap-4 shrink-0">
+            <Button size="lg" className="h-14 px-10 rounded-2xl gap-3 font-bold text-sm bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]" asChild>
+              <Link href="/dashboard/create-book"><Plus className="w-5 h-5" /> New Publication</Link>
             </Button>
-            <Button size="sm" variant="outline" className="border-white/30 text-white hover:bg-white/10" asChild>
-              <Link href="/dashboard/my-store">My Store</Link>
+            <Button size="lg" variant="outline" className="h-14 px-10 rounded-2xl font-bold bg-background border-border/60 hover:bg-muted transition-all" asChild>
+              <Link href="/dashboard/my-store">Manage Store</Link>
             </Button>
           </div>
         </div>
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {quickStats.map(({ label, value, icon: Icon, color, bg }) => (
-          <Card key={label} className="card-hover">
-            <CardContent className="p-5">
-              <div className={`w-10 h-10 ${bg} rounded-xl flex items-center justify-center mb-3`}>
-                <Icon className={`w-5 h-5 ${color}`} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {quickStats.map(({ label, value, icon: Icon, color, bg }, idx) => (
+          <Card key={label} className="border-border/40 bg-muted/5 pt-5 rounded-[2rem] overflow-hidden group hover:scale-[1.02] transition-all duration-300 shadow-sm hover:shadow-lg animate-fade-in" style={{ animationDelay: `${idx * 0.05}s` }}>
+            <CardContent className="p-8">
+              <div className="flex items-center justify-between gap-4 mb-6">
+                <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110", bg)}>
+                  <Icon className={cn("w-7 h-7", color)} />
+                </div>
+                {loading && label !== "Wishlist" ? (
+                  <Skeleton className="h-8 w-12 rounded-lg" />
+                ) : (
+                  <p className="text-3xl font-extrabold tracking-tight">{value}</p>
+                )}
               </div>
-              {loading && label !== "Wishlist" ? (
-                <Skeleton className="h-7 w-16 mb-1" />
-              ) : (
-                <p className="font-display font-bold text-2xl mb-0.5">{value}</p>
-              )}
-              <p className="text-sm text-muted-foreground">{label}</p>
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em]">{label}</p>
+                <div className="w-8 h-1 bg-primary/20 rounded-full mt-2 group-hover:w-16 transition-all duration-300" />
+              </div>
             </CardContent>
           </Card>
         ))}
@@ -103,13 +112,13 @@ export default function DashboardPage() {
 
       {/* Recent Marketplace */}
       <div>
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-brand-500" />
-            <h2 className="font-display font-bold text-xl">Latest Books</h2>
+        <div className="flex items-center justify-between mb-8 pb-4 border-b border-border/40">
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 rounded-full bg-primary" />
+            <h2 className="text-xl font-extrabold tracking-tight uppercase tracking-widest text-muted-foreground text-sm">Marketplace Feed</h2>
           </div>
-          <Button variant="ghost" size="sm" asChild className="gap-1">
-            <Link href="/books">Browse all <ArrowRight className="w-3.5 h-3.5" /></Link>
+          <Button variant="ghost" size="sm" asChild className="text-[10px] font-extrabold uppercase tracking-widest gap-2 hover:bg-muted rounded-xl px-4">
+            <Link href="/books">Global Catalog <ArrowRight className="w-3.5 h-3.5" /></Link>
           </Button>
         </div>
         {loading ? (
@@ -122,30 +131,39 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : Array.isArray(trendingBooks) && trendingBooks.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {trendingBooks.map(b => <BookCard key={b.id} book={b as never} />)}
+            {trendingBooks.map(b => b?.id ? <BookCard key={b.id} book={b as never} /> : null)}
           </div>
+        ) : (
+          <EmptyState
+            icon={Search}
+            title="No books yet"
+            description="Start by adding your first book to the marketplace."
+            actionLabel="Add a Book"
+            actionHref="/dashboard/create-book"
+          />
         )}
       </div>
 
       {/* Quick Actions */}
-      <Card>
-        <CardHeader><CardTitle className="text-lg">Quick Actions</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <Card className="border-border/40 bg-muted/5 rounded-[2.5rem] overflow-hidden shadow-sm">
+        <CardHeader className="px-8 pt-8">
+          <CardTitle className="text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground/60">Operational Shortcuts</CardTitle>
+        </CardHeader>
+        <CardContent className="p-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { label: "Add Physical Book", href: "/dashboard/create-book", icon: Plus, color: "bg-blue-500" },
-              { label: "Upload eBook", href: "/dashboard/create-ebook", icon: BookOpen, color: "bg-emerald-500" },
-              { label: "View Wishlist", href: "/dashboard/wishlist", icon: Heart, color: "bg-rose-500" },
-              { label: "Store Settings", href: "/dashboard/my-store", icon: Store, color: "bg-amber-500" },
-            ].map(({ label, href, icon: Icon, color }) => (
+              { label: "New Listing", href: "/dashboard/create-book", icon: Plus, color: "bg-blue-500/10", textColor: "text-blue-500" },
+              { label: "Wishlist Index", href: "/dashboard/wishlist", icon: Heart, color: "bg-rose-500/10", textColor: "text-rose-500" },
+              { label: "Dealer Panel", href: "/dashboard/my-store", icon: Store, color: "bg-amber-500/10", textColor: "text-amber-500" },
+            ].map(({ label, href, icon: Icon, color, textColor }) => (
               <Link key={href} href={href}>
-                <div className="flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-primary/50 hover:bg-accent transition-all text-center cursor-pointer group">
-                  <div className={`w-10 h-10 ${color} rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                    <Icon className="w-5 h-5 text-white" />
+                <div className="flex items-center gap-4 p-5 rounded-2xl bg-background border border-border/60 hover:border-primary/20 hover:bg-muted/50 transition-all duration-300 group cursor-pointer shadow-sm">
+                  <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm", color)}>
+                    <Icon className={cn("w-6 h-6", textColor)} />
                   </div>
-                  <span className="text-xs font-medium leading-tight">{label}</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground group-hover:text-foreground transition-colors">{label}</span>
                 </div>
               </Link>
             ))}

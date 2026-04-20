@@ -1,22 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { uploadFile } from "@/lib/cloudinary";
+import { getCurrentUser } from "@/lib/auth-service";
 
-// POST /api/upload/image — upload a cover image to Cloudinary
+// POST /api/upload/image — upload an image to Cloudinary
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await auth();
-    if (!userId) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    const session = await getCurrentUser();
+    if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
+    const folder = (formData.get("folder") as string) || "bookvault/general";
 
     if (!file) return NextResponse.json({ success: false, error: "No file provided" }, { status: 400 });
 
     // Validate file type
     const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json({ success: false, error: "Invalid file type. Use JPEG, PNG, or WebP." }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Invalid type. Use JPG, PNG, or WebP." }, { status: 400 });
     }
 
     // Max 5 MB
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const result = await uploadFile(buffer, "bookvault/books", "image");
+    // Dynamic folder support
+    const result = await uploadFile(buffer, folder, "image");
 
     return NextResponse.json({
       success: true,

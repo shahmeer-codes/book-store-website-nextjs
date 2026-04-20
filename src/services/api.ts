@@ -6,23 +6,7 @@ const api = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-// Attach Clerk token before every request
-api.interceptors.request.use(
-  async (config) => {
-    if (typeof window !== "undefined") {
-      try {
-        // Clerk v5 exposes getToken on window.__clerk
-        const clerk = (window as unknown as { __clerk?: { session?: { getToken: () => Promise<string | null> } } }).__clerk;
-        const token = await clerk?.session?.getToken();
-        if (token) config.headers.Authorization = `Bearer ${token}`;
-      } catch {
-        // Not logged in — continue without token
-      }
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+// No manual auth header needed with http-only cookies
 
 api.interceptors.response.use(
   (response) => response,
@@ -35,7 +19,7 @@ api.interceptors.response.use(
       console.warn("Access forbidden — insufficient permissions");
     }
     if (status === 500) {
-      console.error("Server error:", error.response?.data?.error);
+      console.log("Server error:", error.response?.data?.error);
     }
     return Promise.reject(error);
   }

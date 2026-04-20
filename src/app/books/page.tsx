@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getBooks } from "@/services/bookService";
 import type { Book } from "@/services/bookService";
 import { Search, SlidersHorizontal, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const categories = [
   "Fiction", "Non-Fiction", "Science", "History", "Technology",
@@ -49,7 +50,7 @@ export default function BooksPage() {
     try {
       setLoading(true);
       const { data } = await getBooks({ type: "physical", limit: 100 });
-      setAllBooks(data);
+      setAllBooks(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to fetch books", err);
     } finally {
@@ -60,13 +61,16 @@ export default function BooksPage() {
   useEffect(() => { fetchBooks(); }, [fetchBooks]);
 
   const filtered = useMemo(() => {
-    let books = allBooks;
-    if (selectedCategory !== "All") books = books.filter(b => b.category === selectedCategory);
-    const pr = priceRanges[selectedPriceIdx];
-    books = books.filter(b => b.price >= pr.min && b.price <= pr.max);
+    let books = Array.isArray(allBooks) ? allBooks : [];
+    if (selectedCategory !== "All") books = books.filter(b => b?.category === selectedCategory);
+    const pr = priceRanges[selectedPriceIdx] || priceRanges[0];
+    books = books.filter(b => (b?.price || 0) >= pr.min && (b?.price || 0) <= pr.max);
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-      books = books.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
+      books = books.filter(b => 
+        (b?.title || "").toLowerCase().includes(q) || 
+        (b?.storeName || b?.store_name || "").toLowerCase().includes(q)
+      );
     }
     return books;
   }, [allBooks, searchQuery, selectedCategory, selectedPriceIdx]);
@@ -75,49 +79,78 @@ export default function BooksPage() {
     <div className="min-h-screen">
       <Navbar />
       <div className="pt-24 pb-20">
-        <div className="bg-gradient-to-b from-muted/50 to-background py-12 mb-8">
-          <div className="container mx-auto px-4">
-            <Badge variant="secondary" className="mb-3">Marketplace</Badge>
-            <h1 className="font-display font-bold text-4xl md:text-5xl mb-3">Browse Books</h1>
-            <p className="text-muted-foreground text-lg">
-              {loading ? "Loading books..." : `${allBooks.length}+ books from independent stores`}
+        <div className="bg-background py-16 border-b border-border/40">
+          <div className="container mx-auto px-4 text-center">
+            <Badge variant="outline" className="mb-4 text-[10px] font-bold border-primary/20 text-primary bg-primary/5 px-3 py-1 uppercase tracking-widest">Global Catalog</Badge>
+            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-4">Discover Your Next Read</h1>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto font-medium leading-relaxed">
+              Explore {loading ? "our massive collection" : `${allBooks?.length || 0}+ titles`} curated from professional bookstores and independent sellers.
             </p>
           </div>
         </div>
 
         <div className="container mx-auto px-4">
           {/* Search + Filter toggle */}
-          <div className="flex gap-3 mb-6">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search title or author..." className="pl-9" />
-              {searchQuery && <button onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-muted-foreground" /></button>}
+          <div className="flex flex-col md:flex-row gap-4 mb-10 -mt-8 items-center justify-center">
+            <div className="relative w-full max-w-xl group">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              <Input 
+                value={searchQuery} 
+                onChange={e => setSearchQuery(e.target.value)} 
+                placeholder="Search by title, author, or publisher..." 
+                className="pl-12 h-14 bg-background border-border shadow-xl shadow-primary/5 rounded-2xl text-base focus-visible:ring-primary/20 transition-all font-medium" 
+              />
+              {searchQuery && (
+                <button 
+                  onClick={() => setSearchQuery("")} 
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-muted/50 hover:bg-muted flex items-center justify-center transition-colors"
+                >
+                  <X className="w-4 h-4 text-muted-foreground" />
+                </button>
+              )}
             </div>
-            <Button variant="outline" onClick={() => setShowFilters(!showFilters)} className="gap-2">
-              <SlidersHorizontal className="w-4 h-4" /> Filters
+            <Button 
+              variant="outline" 
+              onClick={() => setShowFilters(!showFilters)} 
+              className={cn(
+                "h-14 px-8 rounded-2xl gap-3 font-bold text-sm transition-all shadow-xl shadow-primary/5",
+                showFilters ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted"
+              )}
+            >
+              <SlidersHorizontal className="w-4 h-4" /> {showFilters ? "Hide Panel" : "Filter Options"}
             </Button>
           </div>
 
           {/* Filters */}
           {showFilters && (
-            <div className="bg-card border border-border rounded-2xl p-5 mb-6 grid grid-cols-1 md:grid-cols-2 gap-5 animate-fade-in">
-              <div>
-                <h3 className="text-sm font-semibold mb-3">Category</h3>
-                <div className="flex flex-wrap gap-2">
+            <div className="bg-muted/30 border border-border/40 rounded-[2.5rem] p-8 mb-10 grid grid-cols-1 lg:grid-cols-4 gap-8 animate-fade-in relative">
+              <div className="lg:col-span-3">
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-4">Categories</h3>
+                <div className="flex flex-wrap gap-2.5">
                   {["All", ...categories].map(cat => (
                     <button key={cat} onClick={() => setSelectedCategory(cat)}
-                      className={`px-3 py-1 rounded-full text-xs font-medium border transition-all ${selectedCategory === cat ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/50"}`}>
+                      className={cn(
+                        "px-5 py-2.5 rounded-xl text-xs font-bold border transition-all duration-300",
+                        selectedCategory === cat 
+                          ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20" 
+                          : "bg-background border-border/60 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                      )}>
                       {cat}
                     </button>
                   ))}
                 </div>
               </div>
-              <div>
-                <h3 className="text-sm font-semibold mb-3">Price Range</h3>
-                <div className="flex flex-col gap-2">
+              <div className="lg:col-span-1">
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-4">Price Filtering</h3>
+                <div className="grid grid-cols-2 lg:grid-cols-1 gap-2.5">
                   {priceRanges.map((pr, i) => (
                     <button key={i} onClick={() => setSelectedPriceIdx(i)}
-                      className={`text-left px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${selectedPriceIdx === i ? "bg-primary text-primary-foreground border-primary" : "border-border hover:border-primary/50"}`}>
+                      className={cn(
+                        "text-left px-5 py-3 rounded-xl text-xs font-bold border transition-all duration-300",
+                        selectedPriceIdx === i 
+                          ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20" 
+                          : "bg-background border-border/60 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                      )}>
                       {pr.label}
                     </button>
                   ))}
@@ -127,11 +160,14 @@ export default function BooksPage() {
           )}
 
           {/* Results count */}
-          <div className="flex items-center justify-between mb-5">
-            <p className="text-sm text-muted-foreground">{loading ? "Loading..." : `${filtered.length} book${filtered.length !== 1 ? "s" : ""} found`}</p>
+          <div className="flex items-center justify-between mb-8 pb-4 border-b border-border/40">
+            <div className="flex items-center gap-3">
+               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{loading ? "Synchronizing catalog..." : `${filtered?.length || 0} volumes available`}</p>
+            </div>
             {(selectedCategory !== "All" || selectedPriceIdx !== 0 || searchQuery) && (
-              <Button variant="ghost" size="sm" onClick={() => { setSelectedCategory("All"); setSelectedPriceIdx(0); setSearchQuery(""); }} className="text-xs gap-1">
-                <X className="w-3 h-3" /> Clear filters
+              <Button variant="ghost" size="sm" onClick={() => { setSelectedCategory("All"); setSelectedPriceIdx(0); setSearchQuery(""); }} className="text-[11px] font-bold uppercase tracking-widest gap-2 hover:bg-muted rounded-xl px-4">
+                <X className="w-3.5 h-3.5" /> Reset Selection
               </Button>
             )}
           </div>
@@ -147,7 +183,7 @@ export default function BooksPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
-              {filtered.map(book => <BookCard key={book.id} book={book as never} />)}
+              {Array.isArray(filtered) && filtered.map(book => <BookCard key={book?.id} book={book as never} />)}
             </div>
           )}
         </div>

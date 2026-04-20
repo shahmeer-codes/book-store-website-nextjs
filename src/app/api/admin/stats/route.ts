@@ -1,19 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { query } from "@/lib/db";
 
 // GET /api/admin/stats — real platform-wide aggregates
 export async function GET(req: NextRequest) {
   try {
-    const { userId, sessionClaims } = await auth();
-    if (!userId) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
-    const role = (sessionClaims?.metadata as { role?: string })?.role ?? "user";
-    if (role !== "admin") {
-      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
-    }
-
-    const [users, stores, books, ebooks] = await Promise.all([
+    const [users, stores, books] = await Promise.all([
       query<{ total: number; new_this_month: number }[]>(
         `SELECT COUNT(*) AS total,
                 SUM(CASE WHEN created_at >= DATE_FORMAT(NOW(),'%Y-%m-01') THEN 1 ELSE 0 END) AS new_this_month
@@ -25,20 +17,41 @@ export async function GET(req: NextRequest) {
          FROM stores`
       ),
       query<{ total: number }[]>("SELECT COUNT(*) AS total FROM books WHERE type = 'physical'"),
-      query<{ total: number }[]>("SELECT COUNT(*) AS total FROM books WHERE type = 'ebook'"),
     ]);
 
     // Monthly data for charts — last 6 months
-    const monthly = await query<{ month: string; books: number; users: number }[]>(
-      `SELECT
-         DATE_FORMAT(created_at, '%b') AS month,
-         COUNT(*) AS books,
-         0 AS users
-       FROM books
-       WHERE created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
-       GROUP BY DATE_FORMAT(created_at, '%Y-%m')
-       ORDER BY MIN(created_at) ASC`
-    );
+    const [booksMonthly, usersMonthly] = await Promise.all([
+      query<{ month: string; books: number }[]>(
+        `SELECT DATE_FORMAT(created_at, '%b') AS month, COUNT(*) AS books
+         FROM books
+         WHERE created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+         GROUP BY DATE_FORMAT(created_at, '%Y-%m'), DATE_FORMAT(created_at, '%b')
+         ORDER BY DATE_FORMAT(created_at, '%Y-%m') ASC`
+      ),
+      query<{ month: string; users: number }[]>(
+        `SELECT DATE_FORMAT(created_at, '%b') AS month, COUNT(*) AS users
+         FROM users
+         WHERE created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
+         GROUP BY DATE_FORMAT(created_at, '%Y-%m'), DATE_FORMAT(created_at, '%b')
+         ORDER BY DATE_FORMAT(created_at, '%Y-%m') ASC`
+      ),
+    ]);
+
+    // Merge monthly data (ensuring same months are aligned)
+    const monthMap: Record<string, { month: string; books: number; users: number }> = {};
+    
+    // Last 6 months labels
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i);
+      const m = d.toLocaleString("default", { month: "short" });
+      monthMap[m] = { month: m, books: 0, users: 0 };
+    }
+
+    booksMonthly.forEach((row) => { if (monthMap[row.month]) monthMap[row.month].books = row.books; });
+    usersMonthly.forEach((row) => { if (monthMap[row.month]) monthMap[row.month].users = row.users; });
+
+    const monthly = Object.values(monthMap);
 
     return NextResponse.json({
       success: true,
@@ -48,7 +61,6 @@ export async function GET(req: NextRequest) {
         totalStores: stores[0]?.total ?? 0,
         activeStores: stores[0]?.active ?? 0,
         totalBooks: books[0]?.total ?? 0,
-        totalEbooks: ebooks[0]?.total ?? 0,
         monthlyData: monthly,
       },
     });

@@ -1,122 +1,103 @@
 -- ============================================================
--- BookVault Database Schema
+-- BookVault Database Schema  (canonical — matches all API routes)
 -- Database: Library_Management_System
--- Run this manually in MySQL if tables don't exist yet.
--- All tables use CREATE TABLE IF NOT EXISTS for safety.
+-- Run this in MySQL Workbench or CLI to initialise tables.
+-- All statements use CREATE TABLE IF NOT EXISTS for safety.
 -- ============================================================
 
+-- 1. USERS (synced from Clerk)
 CREATE TABLE IF NOT EXISTS users (
-  id          INT AUTO_INCREMENT PRIMARY KEY,
-  clerk_id    VARCHAR(255) UNIQUE NOT NULL,
-  name        VARCHAR(255),
-  email       VARCHAR(255),
-  avatar_url  TEXT,
-  role        ENUM('user','store_owner','admin') DEFAULT 'user',
-  is_active   TINYINT(1) DEFAULT 1,
-  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  clerk_id   VARCHAR(255) UNIQUE NOT NULL,
+  name       VARCHAR(255),
+  email      VARCHAR(255),
+  avatar_url TEXT,
+  role       ENUM('user','store_owner','admin') DEFAULT 'user',
+  is_active  BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_clerk_id (clerk_id),
-  INDEX idx_role (role)
+  INDEX idx_role     (role)
 );
 
+-- 2. STORES
 CREATE TABLE IF NOT EXISTS stores (
   id          INT AUTO_INCREMENT PRIMARY KEY,
-  owner_id    INT NOT NULL,
-  name        VARCHAR(255) NOT NULL,
+  owner_id    INT,
+  name        VARCHAR(255),
   description TEXT,
   logo        TEXT,
   banner      TEXT,
-  is_verified TINYINT(1) DEFAULT 0,
+  is_verified BOOLEAN DEFAULT FALSE,
   tags        JSON,
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_owner (owner_id)
+  INDEX idx_owner_id (owner_id)
 );
 
+-- 3. BOOKS
 CREATE TABLE IF NOT EXISTS books (
-  id           INT AUTO_INCREMENT PRIMARY KEY,
-  store_id     INT NOT NULL,
-  title        VARCHAR(255) NOT NULL,
-  author       VARCHAR(255),
-  description  TEXT,
-  price        DECIMAL(10,2) DEFAULT 0.00,
-  category     VARCHAR(100),
-  cover_image  TEXT,
-  type         ENUM('physical','ebook') DEFAULT 'physical',
-  stock        INT DEFAULT 0,
-  rating       DECIMAL(3,2) DEFAULT 0.00,
-  review_count INT DEFAULT 0,
-  is_featured  TINYINT(1) DEFAULT 0,
-  is_trending  TINYINT(1) DEFAULT 0,
-  tags         JSON,
-  published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  store_id      INT,
+  title         VARCHAR(255),
+  author        VARCHAR(255),
+  description   TEXT,
+  price         DECIMAL(10,2),
+  category      VARCHAR(100),
+  rating        FLOAT DEFAULT 0,
+  cover_image   TEXT,
+  type          ENUM('physical'),
+  stock         INT DEFAULT 0,
+  is_featured   BOOLEAN DEFAULT FALSE,
+  is_trending   BOOLEAN DEFAULT FALSE,
+  review_count  INT DEFAULT 0,
+  tags          JSON,
+  created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE,
-  INDEX idx_store (store_id),
-  INDEX idx_type (type),
-  INDEX idx_category (category),
-  INDEX idx_published (published_at)
+  INDEX idx_store_id (store_id),
+  INDEX idx_type     (type)
 );
 
-CREATE TABLE IF NOT EXISTS ebooks (
-  id             INT AUTO_INCREMENT PRIMARY KEY,
-  book_id        INT UNIQUE NOT NULL,
-  total_chapters INT DEFAULT 0,
-  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS chapters (
-  id             INT AUTO_INCREMENT PRIMARY KEY,
-  ebook_id       INT NOT NULL,
-  chapter_number INT NOT NULL,
-  title          VARCHAR(255),
-  summary        TEXT,
-  pdf_url        TEXT,
-  duration       VARCHAR(50),
-  UNIQUE KEY uniq_chapter (ebook_id, chapter_number),
-  FOREIGN KEY (ebook_id) REFERENCES ebooks(id) ON DELETE CASCADE,
-  INDEX idx_ebook (ebook_id)
-);
-
+-- 4. WISHLIST
 CREATE TABLE IF NOT EXISTS wishlist (
   id         INT AUTO_INCREMENT PRIMARY KEY,
-  user_id    INT NOT NULL,
-  book_id    INT NOT NULL,
+  user_id    INT,
+  book_id    INT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uniq_wish (user_id, book_id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
-  INDEX idx_user (user_id)
+  INDEX idx_user_id (user_id)
 );
 
+-- 7. COMMENTS / REVIEWS
 CREATE TABLE IF NOT EXISTS comments (
   id         INT AUTO_INCREMENT PRIMARY KEY,
-  book_id    INT NOT NULL,
-  user_id    INT NOT NULL,
-  content    TEXT NOT NULL,
-  rating     INT DEFAULT 5,
+  user_id    INT,
+  book_id    INT,
+  comment    TEXT,
+  rating     INT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_book (book_id),
-  INDEX idx_user (user_id)
+  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+  INDEX idx_book_id (book_id),
+  INDEX idx_user_id (user_id)
 );
 
+-- 8. NOTIFICATIONS
 CREATE TABLE IF NOT EXISTS notifications (
   id         INT AUTO_INCREMENT PRIMARY KEY,
-  user_id    INT NOT NULL,
-  type       VARCHAR(50),
-  title      VARCHAR(255),
+  user_id    INT,
   message    TEXT,
-  is_read    TINYINT(1) DEFAULT 0,
-  book_id    INT,
-  store_id   INT,
+  is_read    BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_user (user_id),
-  INDEX idx_read (is_read)
+  INDEX idx_user_id (user_id),
+  INDEX idx_is_read (is_read)
 );
 
 -- ============================================================
--- IMPORTANT: Set admin role in Clerk publicMetadata:
+-- ADMIN SETUP
+-- Set role = 'admin' in Clerk Dashboard > Users > publicMetadata:
 --   { "role": "admin" }
--- This is how the middleware and API routes detect admins.
+-- The middleware and all API routes read this claim for access control.
 -- ============================================================

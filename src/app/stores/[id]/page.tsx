@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BookCard } from "@/components/books/BookCard";
-import { EbookCard } from "@/components/ebooks/EbookCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,11 +15,11 @@ import type { Book } from "@/services/bookService";
 import { formatNumber } from "@/utils/formatDate";
 import { Users, BookOpen, Store, ShieldCheck, Heart, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 function StoreDetailClient({ storeId }: { storeId: string }) {
   const [store, setStore] = useState<Awaited<ReturnType<typeof getStoreById>> | null>(null);
   const [physicalBooks, setPhysicalBooks] = useState<Book[]>([]);
-  const [ebooks, setEbooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFollowing, setIsFollowing] = useState(false);
   const [notFound_, setNotFound] = useState(false);
@@ -28,14 +27,12 @@ function StoreDetailClient({ storeId }: { storeId: string }) {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const [storeData, booksData, ebooksData] = await Promise.all([
+      const [storeData, booksData] = await Promise.all([
         getStoreById(storeId),
-        getBooks({ storeId, type: "physical", limit: 50 }),
-        getBooks({ storeId, type: "ebook", limit: 50 }),
+        getBooks({ storeId, limit: 50 }),
       ]);
       setStore(storeData);
       setPhysicalBooks(booksData.data);
-      setEbooks(ebooksData.data);
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 404) setNotFound(true);
@@ -76,78 +73,78 @@ function StoreDetailClient({ storeId }: { storeId: string }) {
       <Navbar />
       <div className="pt-16">
         {/* Banner */}
-        <div className="relative h-56 md:h-72 overflow-hidden bg-gradient-to-br from-brand-700 to-purple-800">
+        <div className="relative h-64 md:h-80 overflow-hidden bg-muted">
           {store.banner && (
-            <Image src={store.banner} alt={store.name} fill className="object-cover" sizes="100vw" />
+            <Image src={store.banner || ""} alt={store.name ?? ""} fill className="object-cover" sizes="100vw" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-black/70" />
-          <Link href="/stores" className="absolute top-20 left-4 md:left-8 flex items-center gap-1.5 text-sm text-white/80 hover:text-white">
-            <ArrowLeft className="w-4 h-4" /> All Stores
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background to-transparent" />
+          <Link href="/stores" className="absolute top-8 left-4 md:left-8 flex items-center gap-2 px-4 py-2 rounded-xl bg-background/20 backdrop-blur-md border border-white/10 text-sm font-bold text-white hover:bg-white/20 transition-all">
+            <ArrowLeft className="w-4 h-4" /> Return to Directory
           </Link>
         </div>
 
         <div className="container mx-auto px-4">
           {/* Store Header */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 -mt-12 mb-8 relative z-10">
-            <div className="relative w-24 h-24 rounded-2xl overflow-hidden border-4 border-background shadow-xl shrink-0 bg-muted">
+          <div className="flex flex-col md:flex-row items-start md:items-end gap-8 -mt-20 mb-10 relative z-10">
+            <div className="relative w-32 h-32 rounded-[2rem] overflow-hidden border-4 border-background shadow-2xl shadow-primary/20 shrink-0 bg-background group">
               {store.logo ? (
-                <Image src={store.logo} alt={store.name} fill className="object-cover" sizes="96px" />
+                <Image src={store.logo || ""} alt={store.name ?? ""} fill className="object-cover transition-transform duration-700 group-hover:scale-110" sizes="128px" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <Store className="w-10 h-10 text-muted-foreground" />
+                <div className="w-full h-full flex items-center justify-center bg-muted/50">
+                  <Store className="w-12 h-12 text-muted-foreground/30" />
                 </div>
               )}
             </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <h1 className="font-display font-bold text-2xl md:text-3xl">{store.name}</h1>
-                {store.isVerified && <ShieldCheck className="w-5 h-5 text-blue-400" />}
+            <div className="flex-1 pb-2">
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">{store.name}</h1>
+                {store.isVerified && (
+                   <Badge variant="outline" className="text-[10px] font-bold border-sky-500/30 text-sky-500 bg-sky-500/5 px-2.5 py-1 uppercase tracking-widest gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Verified Vendor
+                   </Badge>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-3 mb-3">
-                <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <Users className="w-3.5 h-3.5" /> {formatNumber(0)} followers
+              <div className="flex flex-wrap items-center gap-6 text-[11px] font-bold text-muted-foreground uppercase tracking-[0.1em]">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-primary" /> {formatNumber(0)} Supporters
                 </div>
-                <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <Store className="w-3.5 h-3.5" /> {store.bookCount} books
-                </div>
-                <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <BookOpen className="w-3.5 h-3.5" /> {store.ebookCount} eBooks
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-primary" /> {store.bookCount || 0} Publications
                 </div>
               </div>
-              {tags.map((t: string) => <Badge key={t} variant="secondary" className="mr-1 text-xs">{t}</Badge>)}
+              <div className="flex flex-wrap gap-2 mt-4">
+                {tags.map((t: string) => <Badge key={t} variant="secondary" className="px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-muted/50">#{t}</Badge>)}
+              </div>
             </div>
             <Button
-              variant={isFollowing ? "secondary" : "gradient"}
-              className="gap-2 shrink-0"
+              variant={isFollowing ? "outline" : "default"}
+              size="lg"
+              className={cn(
+                "h-14 px-8 rounded-2xl gap-3 font-bold text-sm transition-all shadow-xl hover:scale-[1.02] active:scale-100",
+                isFollowing ? "border-primary/20 text-primary bg-primary/5" : "bg-primary text-primary-foreground shadow-primary/20"
+              )}
               onClick={() => setIsFollowing(!isFollowing)}
             >
-              <Heart className={isFollowing ? "w-4 h-4 fill-current" : "w-4 h-4"} />
-              {isFollowing ? "Following" : "Follow Store"}
+              <Heart className={cn("w-5 h-5", isFollowing && "fill-current")} />
+              {isFollowing ? "Subscription Active" : "Support Vendor"}
             </Button>
           </div>
 
-          <p className="text-muted-foreground leading-relaxed mb-8 max-w-2xl">{store.description}</p>
+          <p className="text-muted-foreground leading-relaxed mb-12 max-w-3xl font-medium text-lg italic opacity-80 border-l-4 border-primary/20 pl-6">"{store.description}"</p>
 
-          <Tabs defaultValue="books" className="mb-16">
-            <TabsList className="mb-6">
-              <TabsTrigger value="books">Physical Books ({physicalBooks.length})</TabsTrigger>
-              <TabsTrigger value="ebooks">eBooks ({ebooks.length})</TabsTrigger>
-            </TabsList>
+          <Tabs defaultValue="books" className="mb-20">
+            <div className="flex items-center justify-between gap-4 mb-8 pb-4 border-b border-border/40 overflow-x-auto">
+              <TabsList className="bg-muted/50 p-1 rounded-xl">
+                <TabsTrigger value="books" className="px-6 py-2 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-lg font-bold text-xs uppercase tracking-widest">Catalog ({physicalBooks.length})</TabsTrigger>
+              </TabsList>
+            </div>
             <TabsContent value="books">
               {physicalBooks.length === 0 ? (
-                <p className="text-muted-foreground text-sm py-8 text-center">No physical books yet</p>
+                <p className="text-muted-foreground text-sm py-8 text-center">No books yet</p>
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                   {physicalBooks.map(b => <BookCard key={b.id} book={b as never} />)}
-                </div>
-              )}
-            </TabsContent>
-            <TabsContent value="ebooks">
-              {ebooks.length === 0 ? (
-                <p className="text-muted-foreground text-sm py-8 text-center">No eBooks yet</p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-                  {ebooks.map(b => <EbookCard key={b.id} book={b as never} />)}
                 </div>
               )}
             </TabsContent>
@@ -159,6 +156,7 @@ function StoreDetailClient({ storeId }: { storeId: string }) {
   );
 }
 
-export default function StoreDetailPage({ params }: { params: { id: string } }) {
-  return <StoreDetailClient storeId={params.id} />;
+export default function StoreDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = React.use(params);
+  return <StoreDetailClient storeId={resolvedParams.id} />;
 }

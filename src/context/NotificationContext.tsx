@@ -1,6 +1,6 @@
 "use client";
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useAuth } from "@/context/AuthContext";
 import {
   getNotifications,
   markAllRead as apiMarkAllRead,
@@ -23,7 +23,9 @@ interface NotificationContextType {
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
-  const { isSignedIn, isLoaded } = useUser();
+  const { user, loading: authLoading } = useAuth();
+  const isSignedIn = !!user;
+  const isLoaded = !authLoading;
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
 
