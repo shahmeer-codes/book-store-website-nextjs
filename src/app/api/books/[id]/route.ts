@@ -62,18 +62,31 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
 
     const body = await req.json();
-    // Only update schema columns: title, description, price, cover_image, type
-    const { title, description, price, cover_image, type } = body;
+    // Update schema columns: title, author, description, price, category, cover_image, type, stock
+    const { title, author, description, price, category, cover_image, type, stock } = body;
 
     await query(
       `UPDATE books SET
          title       = COALESCE(?, title),
+         author      = COALESCE(?, author),
          description = COALESCE(?, description),
          price       = COALESCE(?, price),
+         category    = COALESCE(?, category),
          cover_image = COALESCE(?, cover_image),
-         type        = COALESCE(?, type)
+         type        = COALESCE(?, type),
+         stock       = COALESCE(?, stock)
        WHERE id = ?`,
-      [title ?? null, description ?? null, price ?? null, cover_image ?? null, type ?? null, id]
+      [
+        title ?? null,
+        author ?? null,
+        description ?? null,
+        price ?? null,
+        category ?? null,
+        cover_image ?? null,
+        type ?? null,
+        stock ?? null,
+        id
+      ]
     );
 
     const updated = await query<unknown[]>(

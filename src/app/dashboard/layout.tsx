@@ -94,16 +94,7 @@ export default function DashboardLayout({
       </nav>
 
       {/* Admin */}
-      {!collapsed && (
-        <div className="p-4 border-t border-border/40">
-          <Link href="/admin">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase text-muted-foreground hover:text-primary">
-              <Sparkles className="w-4 h-4" />
-              Global Controller
-            </div>
-          </Link>
-        </div>
-      )}
+
     </>
   );
 

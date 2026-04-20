@@ -16,8 +16,10 @@ import { getBookById } from "@/services/bookService";
 import { getBooks } from "@/services/bookService";
 import type { Book } from "@/services/bookService";
 import { formatPrice } from "@/utils/formatDate";
-import { Star, Heart, ShoppingCart, Store, Package, ArrowLeft, Shield, Clock, Bookmark } from "lucide-react";
+import { Star, Heart, ShoppingCart, Store, Package, ArrowLeft, Shield, Clock, Bookmark, User, MessageSquare, Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
+import axios from "axios";
+import { toast } from "react-hot-toast";
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -34,8 +36,25 @@ function BookDetailClient({ bookId }: { bookId: string }) {
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const [book, setBook] = useState<Book | null>(null);
   const [related, setRelated] = useState<Book[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
   const [notFound_, setNotFound] = useState(false);
+
+  const fetchReviews = useCallback(async () => {
+    try {
+      setReviewsLoading(true);
+      const { data } = await axios.get(`/api/reviews?bookId=${bookId}`);
+      if (data.success) setReviews(data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch reviews", err);
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [bookId]);
 
   const load = useCallback(async () => {
     try {
@@ -46,6 +65,9 @@ function BookDetailClient({ bookId }: { bookId: string }) {
       // Fetch related books in same category
       const { data: rel } = await getBooks({ type: "physical", limit: 5 });
       setRelated(rel.filter(r => String(r.id) !== bookId).slice(0, 4));
+      
+      // Async load reviews
+      fetchReviews();
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 404) setNotFound(true);
@@ -53,9 +75,38 @@ function BookDetailClient({ bookId }: { bookId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [bookId]);
+  }, [bookId, fetchReviews]);
 
   useEffect(() => { load(); }, [load]);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!comment.trim()) return;
+
+    setSubmitting(true);
+    try {
+      const { data } = await axios.post("/api/reviews", {
+        bookId,
+        rating,
+        comment: comment.trim()
+      });
+
+      if (data.success) {
+        toast.success("Review synchronized successfully!");
+        setComment("");
+        setRating(5);
+        fetchReviews(); // Refresh list
+        // Note: book statistics (rating/count) will show old values until page refresh or manual book state update.
+        // We'll update book state to reflect new aggregates
+        const updatedBook = await getBookById(bookId);
+        setBook(updatedBook);
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || "Failed to submit review");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (notFound_) notFound();
 
@@ -185,6 +236,120 @@ function BookDetailClient({ bookId }: { bookId: string }) {
               </Button>
             </CardContent>
           </Card>
+          
+          {/* Reviews Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 mb-16">
+            <div className="lg:col-span-2 space-y-8">
+              <div className="flex items-center justify-between border-b border-border/40 pb-4">
+                <h3 className="text-xl font-extrabold tracking-tight">Reviews & Feedback</h3>
+                <Badge variant="outline" className="text-[10px] uppercase font-bold text-muted-foreground">{reviews.length} Experiences</Badge>
+              </div>
+
+              {reviewsLoading ? (
+                <div className="space-y-6">
+                  {[1, 2, 3].map(i => (
+                    <div key={i} className="animate-pulse space-y-2">
+                       <div className="flex items-center gap-2">
+                         <div className="w-8 h-8 rounded-full bg-muted" />
+                         <div className="h-4 w-24 bg-muted rounded" />
+                       </div>
+                       <div className="h-3 w-full bg-muted rounded" />
+                    </div>
+                  ))}
+                </div>
+              ) : reviews.length > 0 ? (
+                <div className="space-y-6">
+                  {reviews.map((r: any) => (
+                    <div key={r.id} className="p-6 rounded-[1.5rem] bg-muted/20 border border-border/40 group hover:border-primary/20 transition-all duration-300">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-background border border-border/60 flex items-center justify-center overflow-hidden">
+                            {r.user_avatar ? (
+                              <img src={r.user_avatar} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <User className="w-5 h-5 text-muted-foreground/40" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold tracking-tight">{r.user_name}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-medium">Verified Reader</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <StarRating rating={r.rating} />
+                          <p className="text-[9px] text-muted-foreground font-medium mt-1">{new Date(r.created_at).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                      <p className="text-sm text-muted-foreground leading-relaxed italic">"{r.comment}"</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-12 bg-muted/10 border border-border/40 border-dashed rounded-[2rem] text-center">
+                  <MessageSquare className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">No feedback yet</p>
+                  <p className="text-[10px] text-muted-foreground/60 mt-1">Be the first to share your experience with this publication.</p>
+                </div>
+              )}
+            </div>
+
+            {/* Review Form */}
+            <div className="space-y-6">
+               <Card className="border-border/60 bg-muted/5 rounded-[2rem] overflow-hidden sticky top-24">
+                 <div className="p-8 pb-4">
+                    <h4 className="text-sm font-black uppercase tracking-[0.2em] text-primary mb-1">Share Your Opinion</h4>
+                    <p className="text-[10px] text-muted-foreground font-medium">Contribute to our community's collective knowledge.</p>
+                 </div>
+                 <CardContent className="p-8 pt-4">
+                    <form onSubmit={handleSubmitReview} className="space-y-6">
+                      <div className="space-y-3">
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Asset Rating</p>
+                        <div className="flex items-center gap-1.5">
+                          {[1, 2, 3, 4, 5].map(i => (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => setRating(i)}
+                              className={cn(
+                                "w-10 h-10 rounded-xl border transition-all duration-300 flex items-center justify-center",
+                                i <= rating 
+                                  ? "bg-amber-400/10 border-amber-400/30 text-amber-500 scale-110 shadow-lg shadow-amber-500/5" 
+                                  : "border-border/60 text-muted-foreground/40 hover:border-amber-400/20 hover:text-amber-400"
+                              )}
+                            >
+                              <Star className={cn("w-5 h-5", i <= rating && "fill-current")} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Constructive Feedback</p>
+                        <textarea
+                          value={comment}
+                          onChange={(e) => setComment(e.target.value)}
+                          placeholder="What did you think of the narrative, production quality, or specific insights?"
+                          className="w-full min-h-[120px] bg-background border border-border/60 rounded-xl p-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none placeholder:text-muted-foreground/40"
+                          required
+                        />
+                      </div>
+
+                      <Button 
+                        type="submit" 
+                        disabled={submitting} 
+                        className="w-full h-14 rounded-2xl gap-2 font-bold text-xs uppercase tracking-widest shadow-xl shadow-primary/20 bg-primary hover:bg-primary/90 transition-all hover:scale-[1.02]"
+                      >
+                        {submitting ? (
+                          <><Loader2 className="w-4 h-4 animate-spin" /> Publishing...</>
+                        ) : (
+                          <><Send className="w-4 h-4" /> Deploy Review</>
+                        )}
+                      </Button>
+                    </form>
+                 </CardContent>
+               </Card>
+            </div>
+          </div>
 
           {/* Related */}
           {related.length > 0 && (

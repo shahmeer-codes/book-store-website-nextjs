@@ -19,7 +19,6 @@ const adminNav = [
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/stores", label: "Stores", icon: Store },
   { href: "/admin/books", label: "Books", icon: BookOpen },
-  { href: "/admin/content", label: "Content Queue", icon: ShieldCheck },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -34,7 +33,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       setIsLoggingOut(true);
       await axios.post("/api/admin/logout");
       toast.success("Signed out successfully");
-      router.push("/admin/login");
+      router.push("/");
       router.refresh();
     } catch (err) {
       toast.error("Logout failed");
@@ -90,18 +89,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Bottom links */}
       {!collapsed && (
-        <div className="p-4 border-t border-border/60 space-y-1">
-          <Link href="/dashboard">
-            <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-200">
-              <LayoutDashboard className="w-3.5 h-3.5" /> Platform Dashboard
-            </div>
-          </Link>
-          <Link href="/">
-            <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-200">
-              <Settings className="w-3.5 h-3.5" /> View Public Site
-            </div>
-          </Link>
-
+        <div className="p-10 border-t border-border/60 space-y-1">
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}

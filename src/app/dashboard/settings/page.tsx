@@ -132,23 +132,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-destructive/20 bg-destructive/5 rounded-[2.5rem] overflow-hidden">
-            <CardHeader className="p-8 pb-4">
-              <CardTitle className="text-destructive text-lg font-extrabold tracking-tight flex items-center gap-2">
-                <AlertCircle className="w-5 h-5" /> Danger Zone
-              </CardTitle>
-              <CardDescription className="text-xs font-medium">Irreversible and destructive actions involving account deletion.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-8 pt-0">
-              <div className="p-4 rounded-2xl border border-destructive/10 bg-background/50 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-bold opacity-80">Terminate Account</p>
-                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mt-1">Permanently remove your identity</p>
-                </div>
-                <Button variant="destructive" size="sm" className="h-10 px-6 rounded-xl font-bold text-[10px] uppercase tracking-widest">Execute</Button>
-              </div>
-            </CardContent>
-          </Card>
+
         </div>
       </div>
     </div>

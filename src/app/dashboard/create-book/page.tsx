@@ -79,7 +79,7 @@ export default function CreateBookPage() {
 
   if (isDone) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 gap-5 text-center animate-fade-in">
+      <div className="flex flex-col items-center justify-center py-24  gap-5 text-center animate-fade-in">
         <div className="w-20 h-20 bg-emerald-500/15 rounded-full flex items-center justify-center animate-fade-in-scale">
           <CheckCircle className="w-10 h-10 text-emerald-500" />
         </div>
@@ -140,7 +140,7 @@ export default function CreateBookPage() {
         ))}
       </div>
 
-      <Card className="border-border/60 shadow-xl shadow-primary/5 rounded-[2.5rem] overflow-hidden">
+      <Card className="border-border/60 shadow-xl p-5 shadow-primary/5 rounded-[2.5rem] overflow-hidden">
         <CardContent className="p-8">
           {step === 0 && (
             <div className="space-y-6 animate-fade-in">

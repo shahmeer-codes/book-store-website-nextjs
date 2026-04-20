@@ -14,12 +14,7 @@ import { getBooks } from "@/services/bookService";
 import { getStores } from "@/services/storeService";
 import type { Book } from "@/services/bookService";
 
-const stats = [
-  { label: "Books Available", value: "38K+", icon: BookOpen },
-  { label: "Active Stores", value: "420+", icon: Store },
-  { label: "Happy Readers", value: "128K+", icon: Users },
-  { label: "Global Reach", value: "24/7", icon: Sparkles },
-];
+
 
 const features = [
   { icon: BookOpen, title: "Curated Catalog", desc: "Access thousands of hand-picked physical books from top sellers worldwide.", color: "text-sky-500", bg: "bg-sky-500/10" },
@@ -109,7 +104,7 @@ export default function HomePage() {
       <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden bg-background">
         <div className="absolute inset-0 bg-grid opacity-10" />
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-        
+
         <div className="container mx-auto px-4 sm:px-6 py-20 text-center relative z-10">
           <Badge variant="outline" className="mb-8 px-4 py-1 text-xs gap-2 animate-fade-in border-primary/20 text-primary bg-primary/5 rounded-full">
             <Sparkles className="w-3 h-3" /> Modern marketplace for book lovers
@@ -122,7 +117,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-12 leading-relaxed animate-fade-in">
-            A minimalist marketplace for independent booksellers and readers. 
+            A minimalist marketplace for independent booksellers and readers.
             Access thousands of quality physical books in one clean interface.
           </p>
 
@@ -135,19 +130,7 @@ export default function HomePage() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-20 max-w-4xl mx-auto">
-            {stats.map(({ label, value, icon: Icon }, idx) => (
-              <div
-                key={label}
-                className="bg-card/50 border border-border/50 rounded-2xl p-5 text-center animate-fade-in"
-                style={{ animationDelay: `${idx * 0.1}s` }}
-              >
-                <Icon className="w-5 h-5 text-primary/60 mx-auto mb-3" />
-                <div className="font-bold text-2xl text-foreground mb-1">{value}</div>
-                <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">{label}</div>
-              </div>
-            ))}
-          </div>
+
         </div>
       </section>
 
@@ -224,7 +207,7 @@ export default function HomePage() {
                 <Button size="xl" className="bg-background text-foreground hover:bg-background/90 font-bold px-10 rounded-2xl" asChild>
                   <Link href="/dashboard/my-store">Open Your Store <ArrowRight className="w-5 h-5" /></Link>
                 </Button>
-                <Button size="xl" variant="outline" className="border-muted-foreground/30 text-background hover:bg-white/5 px-10 rounded-2xl" asChild>
+                <Button size="xl" variant="outline" className="border-muted-foreground/30 text-white text-background hover:bg-white/5 px-10 hover:text-black rounded-2xl" asChild>
                   <Link href="/books">Browse Catalog</Link>
                 </Button>
               </div>

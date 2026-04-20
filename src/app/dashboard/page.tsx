@@ -59,7 +59,7 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in ">
+    <div className="space-y-8 animate-fade-in mt-10">
       {/* Welcome Banner */}
       <div className="relative rounded-[2.5rem] overflow-hidden bg-background border border-border/40 p-10 md:p-14 shadow-xl shadow-primary/5">
         <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-primary/10 to-transparent pointer-events-none" />

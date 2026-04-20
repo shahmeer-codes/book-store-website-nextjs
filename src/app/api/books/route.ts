@@ -91,22 +91,25 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    // Schema columns: title, description, price, rating, cover_image, type
-    const { title, description, price, cover_image } = body;
+    // Schema columns: title, description, price, rating, cover_image, type, author, category, stock
+    const { title, description, price, cover_image, author, category, stock } = body;
 
     if (!title?.trim()) {
       return NextResponse.json({ success: false, error: "Title is required" }, { status: 400 });
     }
 
     const result = await query<{ insertId: number }>(
-      `INSERT INTO books (store_id, title, description, price, cover_image, type)
-       VALUES (?, ?, ?, ?, ?, 'physical')`,
+      `INSERT INTO books (store_id, title, description, price, cover_image, type, author, category, stock)
+       VALUES (?, ?, ?, ?, ?, 'physical', ?, ?, ?)`,
       [
         store[0].id,
         title.trim(),
         description ?? "",
         parseFloat(price ?? "0"),
         cover_image ?? "",
+        author ?? "",
+        category ?? "",
+        parseInt(stock ?? "0")
       ]
     );
 
