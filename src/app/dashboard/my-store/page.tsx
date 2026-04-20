@@ -160,7 +160,7 @@ export default function MyStorePage() {
   const tags = Array.isArray(store.tags) ? store.tags : [];
 
   return (
-    <div className="space-y-6 animate-fade-in pt-20">
+    <div className="space-y-6 animate-fade-in pt-50">
       <div className="bg-background border-b border-border/40 pb-8 mb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">
@@ -174,7 +174,7 @@ export default function MyStorePage() {
             variant={isEditing ? "default" : "outline"}
             onClick={() => isEditing ? handleSave() : setIsEditing(true)}
             className={cn(
-              "h-12 px-8 rounded-xl gap-3 font-bold text-xs uppercase tracking-widest transition-all hover:scale-[1.02]",
+              "h-12 px-8 rounded-xl m-20 gap-3 font-bold text-xs uppercase tracking-widest transition-all hover:scale-[1.02]",
               isEditing ? "bg-emerald-600 hover:bg-emerald-700 shadow-xl shadow-emerald-500/20" : "border-border/60 hover:bg-muted"
             )}
             disabled={saving}
@@ -185,7 +185,7 @@ export default function MyStorePage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1  sm:grid-cols-3 gap-6">
         {storeStats.map(({ label, value, icon: Icon, color, bg }) => (
           <Card key={label} className="border-border/40 bg-muted/5 rounded-2xl overflow-hidden shadow-sm group hover:scale-[1.02] transition-all">
             <CardContent className="p-8">
@@ -208,7 +208,7 @@ export default function MyStorePage() {
           <TabsTrigger value="settings">Store Settings</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="mt-5">
+        <TabsContent value="overview" className="mt-5 ">
           <Card>
             <CardHeader><CardTitle>Store Performance</CardTitle></CardHeader>
             <CardContent>
