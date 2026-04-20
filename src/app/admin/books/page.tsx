@@ -115,6 +115,8 @@ export default function AdminBooksPage() {
     ? books.filter((b) =>
       (
         b?.title ||
+        b?.author ||
+        b?.category ||
         b?.storeName ||
         b?.store_name ||
         ""
@@ -212,17 +214,15 @@ export default function AdminBooksPage() {
 
                       {/* STORE */}
                       <TableCell>
-                        <span className="font-medium">
-                          {book?.storeName ||
-                            book?.store_name ||
-                            "Unknown"}
+                        <span className="font-medium text-xs">
+                          {book?.storeName || "Unknown"}
                         </span>
                       </TableCell>
 
                       {/* CATEGORY */}
                       <TableCell>
-                        <Badge variant="secondary" className="px-3 py-0.5 rounded-full font-normal">
-                          {book?.category || "General"}
+                        <Badge variant="secondary" className="px-3 py-0.5 rounded-full font-bold text-[10px] uppercase tracking-wider">
+                          {book?.category === "unknown" ? "General" : (book?.category || "General")}
                         </Badge>
                       </TableCell>
 

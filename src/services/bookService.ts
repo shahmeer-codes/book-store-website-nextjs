@@ -44,19 +44,19 @@ export function normalizeBook(b: any): Book {
     id: String(b.id),
     // Standardised backend fields
     store_id: b.store_id ?? b.storeId,
-    store_name: b.store_name ?? b.storeName,
+    store_name: b.store_name ?? b.storeName ?? b.name,
     cover_image: b.cover_image ?? b.coverImage,
     
     // UI Aliases (backward compatibility)
     storeId: String(b.store_id ?? b.storeId ?? ""),
-    storeName: b.store_name ?? b.storeName ?? "",
+    storeName: b.store_name ?? b.storeName ?? b.name ?? "",
     coverImage: b.cover_image ?? b.coverImage ?? "",
     
     reviewCount: b.review_count ?? b.reviewCount ?? 0,
     isFeatured: false,
     isTrending: false,
-    category: b.category ?? "",
-    author: b.author ?? "",
+    category: b.category || "General",
+    author: b.author ?? "Anonymous",
     tags: Array.isArray(b.tags) ? b.tags : [],
     type: "physical"
   };

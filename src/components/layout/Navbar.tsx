@@ -14,6 +14,7 @@ import { NotificationDropdown } from "@/components/notifications/NotificationDro
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { useCart } from "@/context/CartContext";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useRouter } from "next/navigation";
 
 const navLinks = [
@@ -140,6 +141,12 @@ export function Navbar() {
                     <Sparkles className="w-3.5 h-3.5" /> Dashboard
                   </Button>
                 </Link>
+
+                {pathname !== "/" && (
+                  <div className="hidden sm:flex items-center ml-1 mr-1">
+                    <ThemeToggle className="scale-75" />
+                  </div>
+                )}
                 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -185,6 +192,11 @@ export function Navbar() {
               </div>
             ) : (
               <div className="flex items-center gap-2 ml-2">
+                {pathname !== "/" && (
+                  <div className="hidden sm:flex items-center mr-1">
+                    <ThemeToggle className="scale-75" />
+                  </div>
+                )}
                 <Button variant="ghost" size="sm" className="hidden sm:flex h-10 font-medium px-4 hover:bg-accent rounded-xl transition-all" asChild>
                   <Link href="/login">Sign In</Link>
                 </Button>
@@ -221,6 +233,13 @@ export function Navbar() {
             <X className="w-4 h-4" />
           </Button>
         </div>
+
+        {pathname !== "/" && (
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Appearance</span>
+            <ThemeToggle className="scale-90" />
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-4 space-y-1">
           <form onSubmit={handleSearch} className="mb-4">

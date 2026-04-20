@@ -65,7 +65,6 @@ export default function AdminDashboard() {
     { label: "Active Stores", value: (stats?.activeStores || 0).toString(), delta: `${stats?.totalStores || 0} total`, icon: Store, color: "text-emerald-500", bg: "bg-emerald-500/10" },
     { label: "Total Books", value: (stats?.totalBooks || 0).toLocaleString(), delta: "Physical items", icon: BookOpen, color: "text-primary", bg: "bg-primary/10" },
     { label: "Revenue", value: "$0", delta: "Coming soon", icon: DollarSign, color: "text-rose-500", bg: "bg-rose-500/10" },
-    { label: "Status", value: "Active", delta: "All systems go", icon: Activity, color: "text-sky-600", bg: "bg-sky-600/10" },
   ] : [];
 
   const monthlyData = stats?.monthlyData?.length ? stats.monthlyData : FALLBACK_MONTHLY;
